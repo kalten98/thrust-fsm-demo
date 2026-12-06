@@ -342,7 +342,7 @@ window.FSM = window.FSM || {};
           version: version(), view: view().d + (view().d === 'tablet' ? ' ' + view().o : '') + ' · ' + window.innerWidth + '×' + window.innerHeight, recent: recent };
         var fq = lsGet(TF, []); fq.push(f); lsSet(TF, fq.slice(-200));
         track('Sent feedback (' + type + ')');
-        toast(flush() || sheetUrl() ? 'Thank you — feedback sent' : 'Thank you — saved on this device; it is sent once the review sheet is switched on');
+        toast(flush() || sheetUrl() ? 'Thank you — feedback sent' : 'Thank you — saved on this device (this copy does not send to the review sheet)');
       } });
     var ovs = document.querySelectorAll('.ui-ov'), d = ovs[ovs.length - 1] || document;
     d.querySelectorAll('[data-fbt]').forEach(function (b) { b.onclick = function () { d.querySelectorAll('[data-fbt]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); }; });

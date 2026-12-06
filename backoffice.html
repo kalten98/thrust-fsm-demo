@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FSM Back Office</title>
-<link rel="stylesheet" href="css/tokens.css?v=261206-1943">
+<link rel="stylesheet" href="css/tokens.css?v=261206-2310">
 <style>
   /* Layout from the approved mock-up (step 1.4): top bar + sidebar + content (A+B hybrid) */
   html, body { height: 100%; }
@@ -63,7 +63,7 @@
   .clockbox .s { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
   .thumbs { display: flex; gap: 8px; flex-wrap: wrap; } .thumbs img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; background: var(--fill); }
   .flag { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--r-md); margin-bottom: 10px; font-size: 12.5px; }
-  .flag.amber { background: var(--amber-bg); color: var(--amber-ink); } .flag.red { background: var(--red-bg); color: var(--red-ink); } .flag.grey { background: var(--fill); color: var(--grey-ink); }
+  .flag.amber { background: var(--amber-bg); color: var(--amber-ink); } .flag.red { background: var(--red-bg); color: var(--red-ink); } .flag.red.esc { background: none; box-shadow: inset 0 0 0 1.5px currentColor; }   /* 3.32: Escalated = red text, no fill (display rule 1, J T 261008) */ .flag.grey { background: var(--fill); color: var(--grey-ink); }
   .back { border: 0; background: none; color: var(--acc-ink, #0b7f7e); font: 700 13px var(--font); cursor: pointer; padding: 0; margin-bottom: 10px; }
   .page.wo { max-width: 1300px; } .flag a { color: inherit; font-weight: 800; }
   /* ---------- WO Board (2.20) ---------- */
@@ -198,6 +198,7 @@
   }
   .phone-note { display: none; background: var(--amber-bg); color: var(--amber-ink); font-size: 12.5px; font-weight: 700; padding: 8px 14px; text-align: center; }
   @media (max-width: 700px) { .phone-note { display: block; } }
+  @media (max-width: 420px) { .top { gap: 8px; padding: 0 10px; } }     /* 3.31: top bar fits a 360 px phone (Sign out stuck out by 4 px) */
   @media (max-width: 1280px) {
     .side { width: 64px; } .side .lbl-t, .side .grp, .side .foot { display: none; }
     .side .nav-item { justify-content: center; padding: 0; position: relative; } .side .nav-item .count { position: absolute; top: 2px; right: 4px; margin: 0; }
@@ -221,12 +222,12 @@
   <nav class="side" id="side" aria-label="Back office"></nav>
   <main class="content" id="content"></main>
 </div>
-<script src="js/store.js?v=261206-1943"></script>
-<script src="js/rules.js?v=261206-1943"></script>
-<script src="js/report.js?v=261206-1943"></script>
-<script src="js/notify.js?v=261206-1943"></script>
-<script src="js/auth.js?v=261206-1943"></script>
-<script src="js/ui.js?v=261206-1943"></script>
+<script src="js/store.js?v=261206-2310"></script>
+<script src="js/rules.js?v=261206-2310"></script>
+<script src="js/report.js?v=261206-2310"></script>
+<script src="js/notify.js?v=261206-2310"></script>
+<script src="js/auth.js?v=261206-2310"></script>
+<script src="js/ui.js?v=261206-2310"></script>
 <script>
 /* =====================================================================
    Back office (tracker 2.17 shell, 2.18 Fault Inbox, 2.19 WO Detail, 2.20 WO Board, 2.21 Teams & Load, 2.22 Customers & Equipment, 2.23 Dashboard + Approvals, 2.24 Notifications; page built in 2.25, PM planner + records in 2.35)
@@ -389,8 +390,8 @@ function detailHtml(w, full) {
   if (lk && lk.holderId !== me.userId) h += '<div class="flag grey">🔒 <div><b>Being edited by ' + esc(lk.holderName) + '</b> since ' + U.time(lk.since) + '. Changes are blocked until they finish (released after 10 min idle)' + (me.role === 'manager' ? ' — you can break the lock.' : '.') + '</div>' + (me.role === 'manager' ? '<button class="btn sm secondary" data-act="breaklock" data-w="' + w.id + '" style="margin-left:auto">Break lock</button>' : '') + '</div>';
   if (R.isManualQueue(w)) {
     var missed = w.assignments.filter(function (a) { return a.outcome === 'missed'; }).map(function (a) { return teamNm(a.teamId); });
-    h += '<div class="flag red">⛔ <div><b>Waiting for a dispatcher.</b> ' + (missed.length ? 'Missed by ' + esc(missed.join(', ')) + ' — automatic reassignments used up.' : 'No eligible team was available.') + ' Assign a team.</div></div>';
-  } else if (w.status === 'ESCALATED') h += '<div class="flag red">⛔ <div><b>Escalated.</b> Assign a team.</div></div>';
+    h += '<div class="flag red esc">⛔ <div><b>Waiting for a dispatcher.</b> ' + (missed.length ? 'Missed by ' + esc(missed.join(', ')) + ' — automatic reassignments used up.' : 'No eligible team was available.') + ' Assign a team.</div></div>';
+  } else if (w.status === 'ESCALATED') h += '<div class="flag red esc">⛔ <div><b>Escalated.</b> Assign a team.</div></div>';
   if (w.status === 'PENDING_APPROVAL') h += '<div class="flag amber">🛡️ <div><b>No active service contract' + (e.lastContractId ? ' (' + esc(e.lastContractId) + ' expired)' : '') + '.</b> ' + (me.role === 'manager' ? 'Approve to auto-assign the least-busy team, or decline with a reason.' : 'Waiting for the Manager / Owner to approve or decline.') + '</div></div>';
   if (se && OPEN_END.indexOf(w.status) < 0) h += '<div class="flag amber">⧉ <div><b>Same unit has open <a href="#wo/' + esc(se.woId) + '">' + esc(se.woId) + '</a>.</b> The customer said this is a different fault — check it; mark as duplicate if it is the same.</div></div>';
   if (w.respBreached && R.onSiteAt(w) == null && OPEN_END.indexOf(w.status) < 0) h += '<div class="flag red">⏰ <div><b>Response target missed</b> — the technician is not on site yet.</div></div>';
