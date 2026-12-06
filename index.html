@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FSM Sign In</title>
-<link rel="stylesheet" href="css/tokens.css?v=261206-1901">
+<link rel="stylesheet" href="css/tokens.css?v=261206-1906">
 <style>
   body { min-height: 100vh; background: radial-gradient(900px 500px at 15% -10%, #ccfbf1 0%, var(--bg) 55%); }
   .wrap { max-width: 420px; margin: 0 auto; padding: 36px 16px 80px; }
@@ -42,11 +42,11 @@
   <div class="brand"><div class="logo">FSM</div><h1>FSM Service Portal</h1><p>Thrust Enterprise · BTK Professional</p></div>
   <div id="view"></div>
 </div>
-<script src="js/store.js?v=261206-1901"></script>
-<script src="js/rules.js?v=261206-1901"></script>
-<script src="js/notify.js?v=261206-1901"></script>
-<script src="js/auth.js?v=261206-1901"></script>
-<script src="js/ui.js?v=261206-1901"></script>
+<script src="js/store.js?v=261206-1906"></script>
+<script src="js/rules.js?v=261206-1906"></script>
+<script src="js/notify.js?v=261206-1906"></script>
+<script src="js/auth.js?v=261206-1906"></script>
+<script src="js/ui.js?v=261206-1906"></script>
 <script>
 var A = FSM.auth, U = FSM.ui, esc = U.esc, V = document.getElementById('view');
 var SCREENS = {};
@@ -69,7 +69,8 @@ SCREENS.signin = function (msg, email) {
     '<label class="lbl" for="em">Email</label><input class="inp" id="em" type="email" autocomplete="username" value="' + esc(email || '') + '">' +
     '<label class="lbl" for="pw">Password</label><input class="inp" id="pw" type="password" autocomplete="current-password">' +
     '<button class="btn block" type="submit">Sign in</button>' +
-    '<div class="alt">New customer? <a href="#register">Create an account</a></div></form>';
+    '<div class="alt">New customer? <a href="#register">Create an account</a></div>' + (FSM.store.critique() ? U.viewSwitch() : '') + '</form>';   // 3.29 fix (J T 261206): View as here too — this form opens from Demo accounts
+  U.bindView(V);
   document.getElementById('f').onsubmit = function (e) {
     e.preventDefault();
     var em = val('em');
