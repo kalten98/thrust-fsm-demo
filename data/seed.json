@@ -5348,7 +5348,7 @@
      "from": "IN_PROGRESS",
      "to": "COMPLETED",
      "actor": "S-BRAVO-1",
-     "note": "Service report SR02-20455 issued"
+     "note": "Service report MR-2609-0001 issued"
     },
     {
      "at": -4180,
@@ -5360,7 +5360,7 @@
    ],
    "flags": [],
    "serviceReport": {
-    "id": "SR02-20455",
+    "id": "MR-2609-0001",
     "kind": "maintenance",
     "at": -4180,
     "technicianId": "S-BRAVO-1",
@@ -5787,7 +5787,7 @@
      "from": "IN_PROGRESS",
      "to": "COMPLETED",
      "actor": "S-ALPHA-1",
-     "note": "Service report SR02-20456 issued"
+     "note": "Service report SR02-20455 issued"
     },
     {
      "at": -31500,
@@ -5799,7 +5799,7 @@
    ],
    "flags": [],
    "serviceReport": {
-    "id": "SR02-20456",
+    "id": "SR02-20455",
     "kind": "service",
     "at": -32940,
     "technicianId": "S-ALPHA-1",
@@ -5899,7 +5899,7 @@
      "from": "IN_PROGRESS",
      "to": "COMPLETED",
      "actor": "S-BRAVO-1",
-     "note": "Service report SR02-20457 issued"
+     "note": "Service report SR02-20456 issued"
     },
     {
      "at": -21420,
@@ -5911,7 +5911,7 @@
    ],
    "flags": [],
    "serviceReport": {
-    "id": "SR02-20457",
+    "id": "SR02-20456",
     "kind": "service",
     "at": -22860,
     "technicianId": "S-BRAVO-1",
@@ -6012,7 +6012,7 @@
      "from": "IN_PROGRESS",
      "to": "COMPLETED",
      "actor": "S-CHARLIE-1",
-     "note": "Service report SR02-20458 issued"
+     "note": "Service report SR02-20457 issued"
     },
     {
      "at": -8460,
@@ -6024,7 +6024,7 @@
    ],
    "flags": [],
    "serviceReport": {
-    "id": "SR02-20458",
+    "id": "SR02-20457",
     "kind": "service",
     "at": -12780,
     "technicianId": "S-CHARLIE-1",
@@ -6110,7 +6110,7 @@
      "from": "IN_PROGRESS",
      "to": "COMPLETED",
      "actor": "S-ALPHA-1",
-     "note": "Service report SR02-20459 issued"
+     "note": "Service report MR-2609-0002 issued"
     },
     {
      "at": -30150,
@@ -6122,7 +6122,7 @@
    ],
    "flags": [],
    "serviceReport": {
-    "id": "SR02-20459",
+    "id": "MR-2609-0002",
     "kind": "maintenance",
     "at": -31590,
     "technicianId": "S-ALPHA-1",
@@ -7315,7 +7315,7 @@
      "from": "IN_PROGRESS",
      "to": "COMPLETED",
      "actor": "S-BRAVO-1",
-     "note": "Service report SR02-20460 issued"
+     "note": "Service report MR-2609-0003 issued"
     },
     {
      "at": -20070,
@@ -7327,7 +7327,7 @@
    ],
    "flags": [],
    "serviceReport": {
-    "id": "SR02-20460",
+    "id": "MR-2609-0003",
     "kind": "maintenance",
     "at": -21510,
     "technicianId": "S-BRAVO-1",
@@ -7742,7 +7742,7 @@
      "from": "IN_PROGRESS",
      "to": "COMPLETED",
      "actor": "S-CHARLIE-1",
-     "note": "Service report SR02-20461 issued"
+     "note": "Service report MR-2609-0004 issued"
     },
     {
      "at": -9990,
@@ -7754,7 +7754,7 @@
    ],
    "flags": [],
    "serviceReport": {
-    "id": "SR02-20461",
+    "id": "MR-2609-0004",
     "kind": "maintenance",
     "at": -11430,
     "technicianId": "S-CHARLIE-1",

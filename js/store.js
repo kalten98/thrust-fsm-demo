@@ -373,11 +373,18 @@ window.FSM = window.FSM || {};
       return records.length;
     },
 
-    /** Next id: WO-THR-1023, SR-2026-0466 … (counters kept in meta so ids never repeat). */
+    /** Next id: WO-THR-1023, SR02-20466 (service), MR-2612-0001 (maintenance, restarts monthly) … (counters kept in meta so ids never repeat). */
     nextId: function (kind, co) {
       var m = read('meta');
       if (kind === 'workOrders') { m.counters[co].WO += 1; write('meta', m); return 'WO-' + co + '-' + m.counters[co].WO; }
-      if (kind === 'serviceReports' || kind === 'maintenanceReports') {             // 3.15: one Thrust-style series for both: SR02-20451, …
+      if (kind === 'maintenanceReports') {                                            // 3.28 (J T 261206): Thrust's MR-yymm-nnnn, restarting each month
+        var dd = new Date(clock.now()), yymm = String(dd.getFullYear()).slice(2) + String(dd.getMonth() + 1).padStart(2, '0');
+        var allMr = read('co.THR').workOrders.concat(read('co.BTK').workOrders).map(function (w) { return w.serviceReport || {}; });
+        var used = maxSeq(allMr, new RegExp('^MR-' + yymm + '-(\\d+)$'));
+        m.counters.MR = m.counters.MR || {}; var nm = Math.max(m.counters.MR[yymm] || 0, used) + 1; m.counters.MR[yymm] = nm; write('meta', m);
+        return 'MR-' + yymm + '-' + String(nm).padStart(4, '0');
+      }
+      if (kind === 'serviceReports') {                                                // 3.15: Thrust's SR02 series for service (fault) reports: SR02-20451, …
         var all = read('co.THR').workOrders.concat(read('co.BTK').workOrders).map(function (w) { return w.serviceReport || {}; });
         if (m.counters.THR.SR02 == null) { var mx = Math.max(20450, maxSeq(all, /^SR02-(\d+)$/)); COMPANIES.forEach(function (c) { m.counters[c].SR02 = mx; }); }
         var n = Math.max.apply(null, COMPANIES.map(function (c) { return m.counters[c].SR02; })) + 1;
