@@ -84,7 +84,8 @@ window.FSM = window.FSM || {};
   function startSync() {
     var q = new URLSearchParams(location.search);
     var wanted = NS === 'fsm.v1.' || q.get('sync') === '1';
-    if (!wanted || !window.fetch) return Promise.resolve();
+    var local = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?$)|\.local$/.test(location.hostname);   // 3.30: the demo sync server only ever runs on J T's Mac / LAN — never probe from the published link
+    if (!wanted || !local || !window.fetch) return Promise.resolve();
     var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, 1500);
     return fetch(ROOT + 'api/sync/hello', { cache: 'no-store', signal: ctl && ctl.signal })
       .then(function (r) { clearTimeout(t); return r.ok ? r.json() : null; })

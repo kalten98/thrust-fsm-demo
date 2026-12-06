@@ -225,3 +225,12 @@ textarea.inp { min-height: 80px; resize: vertical; }
   body > .app { max-width: 760px; }
   body > .app > .panes > .scr { padding-left: 22px; padding-right: 22px; }
 }
+
+/* 3.30 (J T 261206): test version — floating Feedback button on every screen + "New version ready" banner */
+.fb-btn { position: fixed; right: 14px; bottom: 16px; z-index: 90; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--accent, #0EA5A4); color: #fff; font: inherit; font-size: var(--fs-md); font-weight: var(--fw-bold); box-shadow: var(--shadow-2); cursor: pointer; }
+.fb-btn:hover { background: #0B7F7E; }
+.fb-btn:focus-visible { outline: 3px solid #CCFBF1; outline-offset: 2px; }
+body:has(.app:not(.wide) > .tabbar) .fb-btn { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+.upd-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 95; border: 0; padding: 10px 14px; background: #0B7F7E; color: #fff; font: inherit; font-size: var(--fs-md); text-align: center; cursor: pointer; box-shadow: var(--shadow-2); }
+.upd-banner span { opacity: .85; font-size: var(--fs-sm); }
+@media print { .fb-btn, .upd-banner { display: none !important; } }

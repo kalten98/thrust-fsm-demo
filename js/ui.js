@@ -101,7 +101,7 @@ window.FSM = window.FSM || {};
     bar.innerHTML = '<b>Demo</b><span class="clk" id="demoClock"></span><span class="nx" id="demoNext"></span>' +
       '<button class="go" id="demoJump">⏭ Jump to next deadline</button><span id="demoNew"></span><span class="sp"></span><span id="demoWho"></span>' +
       '<button id="demoAccounts">👤 Demo accounts</button><button id="demoMail">📧 Email outbox</button>' + (FSM.store.critique() ? '' : '<button id="demoLinks">🔗 Reference &amp; tests</button>') +
-      '<button id="demoReset">↺ Reset demo data</button><button id="demoHide" title="Hide the demo bar">✕</button>';
+      (FSM.store.critique() ? '' : '<button id="demoReset">↺ Reset demo data</button>') + '<button id="demoHide" title="Hide the demo bar">✕</button>';
     document.body.insertBefore(bar, document.body.firstChild);
     var tg = document.createElement('button'); tg.className = 'demo-toggle'; tg.id = 'demoToggle'; tg.title = 'Show demo controls'; tg.hidden = !bar.hidden;
     tg.innerHTML = '⏱ Demo'; document.body.appendChild(tg);
@@ -154,7 +154,7 @@ window.FSM = window.FSM || {};
       dialog({ title: 'Reference & tests', sub: 'Phase 1 design reference and the automated test pages (each test page uses its own storage area).', cancel: 'Close',
         body: L.map(function (l) { return '<a class="btn secondary block" style="justify-content:flex-start;margin-bottom:6px;min-height:36px" href="' + BASE + l[0] + '" target="_blank" rel="noopener">' + l[1] + '</a>'; }).join('') });
     };
-    document.getElementById('demoReset').onclick = function () {
+    if (document.getElementById('demoReset')) document.getElementById('demoReset').onclick = function () {   // 3.30 (J T 261206): not in the test version
       dialog({ title: 'Reset demo data?', sub: 'All changes made in the prototype are discarded and the demo clock restarts at Thu 01 Oct 2026, 10:00. Every open window (and every phone on demo sync) updates.',
         body: '<label class="rsopt"><input type="radio" name="rsMode" value="clean" checked> <span><b>Clean start — no faults</b><br><small>For a live demo: customers, equipment, contracts, teams and planned maintenance visits are kept; you create the faults live (J T 261123).</small></span></label>' +
           '<label class="rsopt"><input type="radio" name="rsMode" value="full"> <span><b>Full sample data</b><br><small>Everything, including the example faults, reports and history.</small></span></label>',
@@ -191,13 +191,14 @@ window.FSM = window.FSM || {};
     if (ns && /^fsm\.[a-z]*test\.$/.test(ns) && new URLSearchParams(location.search).get('seed') === 'two') FSM.store.useSeed('tests/fixtures/seed-two-company.json');   // step 3.14: two-company test data
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     booted = FSM.store.load().then(function (r) {
-      seedChanged = r.seedChanged;
+      seedChanged = r.seedChanged && !FSM.store.critique();   // 3.30: testers can't reset, so don't offer it
       FSM.rules.start(5000);
       mountDemoBar();
       setInterval(function () { tickTimers(); }, 1000);
       setInterval(refreshDemoBar, 15000);
       FSM.store.onChange(function () { refreshDemoBar(); });
       tickTimers();
+      startTesting();                                                          // 3.30: feedback button, action log, update check (test version only)
       return r;
     }).catch(function (e) {
       document.body.insertAdjacentHTML('afterbegin', '<div class="card" style="margin:16px;background:var(--red-bg);color:var(--red-ink)"><b>Could not start the prototype.</b> ' + esc(e.message) + '</div>');
@@ -251,7 +252,137 @@ window.FSM = window.FSM || {};
     return true;
   }
 
+
+  /* ==== 3.30 (J T 261206): test version — feedback, action log, "New version — tap to update" ====
+     Testers' data stays in their own browser, so what they do is sent to J T's private Google Sheet
+     (Apps Script web app, 90 Tools/feedback-apps-script/Code.gs): tab "Actions" = every action, live
+     (batched every 20 s); tab "Feedback" = each comment + the tester's last 30 actions.
+     No personal data beyond the name typed in the feedback form; the device code is random. */
+  var SHEET_URL = 'https://script.google.com/macros/s/AKfycbyinmYEfW04BL_nPc0P_mo9C6ZZ8BMzLPtnCI88w0CiseJsZXKkgHp8ei0q1mupyTdI/exec';   // J T's private Sheet "FSM test feedback" (deployed 261206)
+  var TQ = 'fsm.track.q', TF = 'fsm.track.fq', TR = 'fsm.track.recent', TD = 'fsm.track.device';
+  function trackOn() {
+    var q = new URLSearchParams(location.search), ns = q.get('ns');
+    return FSM.store.critique() || (q.get('track') === '1' && !!ns && /^fsm\.[a-z]*test\.$/.test(ns));   // tests switch it on with ?track=1
+  }
+  /* Only the published test site sends to the Sheet; J T's own computer (localhost, 8766 demo, test pages) keeps rows on the device, so the Sheet holds testers' rows only. Tests point at a stub with setUrl(). */
+  var urlFromTest = null;
+  function sheetUrl() {
+    if (urlFromTest !== null) return urlFromTest;
+    var local = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1\]?$)|\.local$/.test(location.hostname);
+    return local || location.protocol === 'file:' ? '' : SHEET_URL;
+  }
+  function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage full / private mode */ } }
+  function deviceCode() {
+    var d = lsGet(TD, ''); if (d) return d;
+    var abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; d = 'D-'; for (var i = 0; i < 4; i++) d += abc[Math.floor(Math.random() * abc.length)];
+    lsSet(TD, d); return d;
+  }
+  function appName() { var p = location.pathname.split('/').pop() || 'index.html'; return { 'customer.html': 'Customer app', 'technician.html': 'Technician app', 'backoffice.html': 'Back office', 'index.html': 'Sign-in page' }[p] || p; }
+  function who() { var c = FSM.auth && FSM.auth.current(); return c ? c.name + ' · ' + (c.roleLabel || (c.kind === 'customer' ? 'Customer' : c.role === 'technician' ? 'Technician' : c.role)) : 'Not signed in'; }
+  var ACT = { reportFault: 'Reported a fault', officeReportFault: 'Logged a phone / WhatsApp fault', addCustomerUpdate: 'Added an update (customer)', approve: 'Approved a job', decline: 'Declined a job',
+    acknowledge: 'Acknowledged a job', teamStep: 'Changed job status', complete: 'Issued the report', setBilling: 'Set billing ticks', confirmReport: 'Confirmed the report', dispute: 'Disputed the report',
+    resolveDispute: 'Resolved a dispute', reassign: 'Reassigned to another team', changeUrgency: 'Changed urgency', cancel: 'Cancelled a job', markDuplicate: 'Marked as duplicate',
+    verifySignup: 'Verified a sign-up', rejectSignup: 'Rejected a sign-up', addNote: 'Added a note', editDetails: 'Edited job details', changeEquipment: 'Changed the equipment',
+    requestReschedule: 'Asked to move a visit', decideReschedule: 'Decided a move request', moveVisit: 'Moved a visit', raiseFaultFromPM: 'Raised a fault from a visit',
+    setShortName: 'Set an alias', setCrews: 'Saved daily crews', setTeamAvailability: 'Changed team availability' };
+  function track(action, wo, result) {
+    if (!trackOn()) return;
+    var row = { at: new Date().toISOString(), demoTime: dateTime(FSM.clock.now()), device: deviceCode(), person: who(), app: appName(), screen: (location.hash || '#').slice(0, 80),
+      action: action, job: wo || '', result: result || 'done', version: version(), view: view().d + (view().d === 'tablet' ? ' ' + view().o : '') + ' · ' + window.innerWidth + '×' + window.innerHeight };
+    var q = lsGet(TQ, []); q.push(row); lsSet(TQ, q.slice(-2000));
+    var r = lsGet(TR, []); r.push(row); lsSet(TR, r.slice(-30));
+  }
+  var depth = 0;
+  function wrapRules() {
+    var R = FSM.rules; if (!R || R.__tracked) return; R.__tracked = true;
+    Object.keys(ACT).forEach(function (k) {
+      var orig = R[k]; if (typeof orig !== 'function') return;
+      R[k] = function () {
+        var a = arguments, wo = typeof a[0] === 'string' && /^WO-/.test(a[0]) ? a[0] : '', label = ACT[k] + (k === 'teamStep' && a[3] ? ' → ' + (LABEL[a[3]] || a[3]) : '');
+        depth++;
+        try { var res = orig.apply(this, a); depth--; if (!depth) track(label, wo || (res && res.id) || '', 'done'); return res; }
+        catch (e) { depth--; if (!depth) track(label, wo, 'refused: ' + String(e.message).replace(/\s*\(BR-[\d.]+\)\s*$/, '').slice(0, 160)); throw e; }
+      };
+    });
+    var A = FSM.auth;
+    if (A && !A.__tracked) { A.__tracked = true;
+      var si = A.signIn, so = A.signOut;
+      A.signIn = function () { return si.apply(this, arguments).then(function (s) { track('Signed in as ' + who()); return s; }); };
+      A.signOut = function () { if (A.current()) track('Signed out (' + who() + ')'); return so.apply(this, arguments); };
+    }
+    var C = FSM.clock, adv = C.advance;
+    C.advance = function (m) { var r = adv.apply(this, arguments); if (!depth) track('Moved the demo clock +' + Math.round(m) + ' min'); return r; };
+  }
+  function flush(final) {
+    var url = sheetUrl();
+    if (!url || !trackOn() || !navigator.sendBeacon) return false;
+    var sent = false, q = lsGet(TQ, []);
+    while (q.length) { var batch = q.slice(0, 150); if (!navigator.sendBeacon(url, JSON.stringify({ kind: 'actions', rows: batch }))) break; q = q.slice(batch.length); sent = true; }
+    lsSet(TQ, q);
+    var fq = lsGet(TF, []), keep = [];
+    fq.forEach(function (f) { if (!navigator.sendBeacon(url, JSON.stringify(f))) keep.push(f); else sent = true; });
+    lsSet(TF, keep);
+    return sent;
+  }
+  var FB_TYPES = ['Bug', 'Change', 'New idea', 'Question'];
+  function feedbackDialog() {
+    dialog({ title: '💬 Send feedback', sub: 'Tell us what to fix, change or add. Your name and comment, plus what you did in this test app, go to the project’s private review sheet — nothing else about you is collected.',
+      body: '<label class="lbl" for="fbName">Your name *</label><input class="inp" id="fbName" autocomplete="off" maxlength="60" placeholder="e.g. Peter Ho, Thrust">' +
+        '<label class="lbl">Type *</label><div class="seg" id="fbType" role="group" aria-label="Type" style="margin-bottom:10px">' + FB_TYPES.map(function (t, i) { return '<button type="button" data-fbt="' + t + '" aria-pressed="' + (i === 0) + '">' + t + '</button>'; }).join('') + '</div>' +
+        '<label class="lbl" for="fbText">Comment *</label><textarea class="inp" id="fbText" rows="5" maxlength="2000" placeholder="What did you try, what happened, what would you like instead?"></textarea>' +
+        '<div class="mini" style="margin-top:6px;color:var(--muted)">Sent with it: this screen (' + esc(appName() + (location.hash ? ' ' + location.hash : '')) + '), the person you are using (' + esc(who()) + '), version ' + esc(version()) + ', device code ' + esc(deviceCode()) + '.</div>',
+      confirm: 'Send',
+      onConfirm: function (el) {
+        var name = el.querySelector('#fbName').value.replace(/\s+/g, ' ').trim(), text = el.querySelector('#fbText').value.trim(), type = el.querySelector('#fbType [aria-pressed="true"]').dataset.fbt;
+        if (!name) throw new Error('Please type your name');
+        if (!text) throw new Error('Please type your comment');
+        var recent = lsGet(TR, []).map(function (r) { return r.at.slice(11, 19) + ' ' + r.app + ' · ' + r.person + ' · ' + r.action + (r.job ? ' ' + r.job : '') + (r.result !== 'done' ? ' (' + r.result + ')' : ''); }).join('\n');
+        var f = { kind: 'feedback', at: new Date().toISOString(), name: name, type: type, comment: text, device: deviceCode(), person: who(), app: appName(), screen: location.hash || '#',
+          version: version(), view: view().d + (view().d === 'tablet' ? ' ' + view().o : '') + ' · ' + window.innerWidth + '×' + window.innerHeight, recent: recent };
+        var fq = lsGet(TF, []); fq.push(f); lsSet(TF, fq.slice(-200));
+        track('Sent feedback (' + type + ')');
+        toast(flush() || sheetUrl() ? 'Thank you — feedback sent' : 'Thank you — saved on this device; it is sent once the review sheet is switched on');
+      } });
+    var ovs = document.querySelectorAll('.ui-ov'), d = ovs[ovs.length - 1] || document;
+    d.querySelectorAll('[data-fbt]').forEach(function (b) { b.onclick = function () { d.querySelectorAll('[data-fbt]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); }); }; });
+    setTimeout(function () { var n = document.getElementById('fbName'); if (n) n.focus(); }, 50);
+  }
+  function mountFeedback() {
+    if (document.getElementById('fbBtn')) return;
+    var b = document.createElement('button'); b.id = 'fbBtn'; b.className = 'fb-btn'; b.type = 'button'; b.innerHTML = '💬 Feedback'; b.setAttribute('aria-label', 'Send feedback');
+    b.onclick = feedbackDialog; document.body.appendChild(b);
+  }
+  /** "New version — tap to update": the published site carries version.json; open pages check it every 2 minutes and when brought back to the front. Tester data is kept (J T). */
+  var newer = null;
+  function checkVersion() {
+    if (!window.fetch || newer) return;
+    fetch(BASE + 'version.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.version || j.version === version() || j.version < version()) return;
+      newer = j.version;
+      var bn = document.createElement('button'); bn.id = 'updBanner'; bn.className = 'upd-banner'; bn.type = 'button';
+      bn.innerHTML = '🔄 <b>New version ready</b> — tap to update <span>(your work in the test app is kept)</span>';
+      bn.onclick = function () { track('Updated to version ' + newer); flush(true); var q = new URLSearchParams(location.search); q.set('u', newer); location.replace(location.pathname + '?' + q.toString() + location.hash); };
+      document.body.appendChild(bn);
+    }).catch(function () {});
+  }
+  var testingStarted = false;
+  function startTesting() {
+    if (testingStarted || !trackOn()) return;
+    testingStarted = true;
+    wrapRules(); mountFeedback(); deviceCode();
+    track('Opened ' + appName() + (location.hash ? ' ' + location.hash : ''));
+    window.addEventListener('hashchange', function () { track('Opened screen ' + location.hash); });
+    setInterval(flush, 20000); flush();
+    window.addEventListener('pagehide', function () { flush(true); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(true); else checkVersion(); });
+    checkVersion(); setInterval(checkVersion, 120000);
+  }
+  /* wrap the rules as soon as this file loads, so page code calling FSM.rules.* is logged too */
+  if (FSM.rules && FSM.store) try { var q0 = new URLSearchParams(location.search); if (FSM.store.critique() || q0.get('track') === '1') wrapRules(); } catch (e) {}
+
   FSM.ui = { boot: boot, esc: esc, time: time, dateTime: dateTime, date: date, rel: rel, span: span, badge: badge, timer: timer, tickTimers: tickTimers,
     toast: toast, dialog: dialog, refreshDemoBar: refreshDemoBar, LABEL: LABEL,
-    version: version, view: view, canSwitch: canSwitch, setView: setView, viewSwitch: viewSwitch, bindView: bindView, WIDE: WIDE, panes: panes };
+    version: version, view: view, canSwitch: canSwitch, setView: setView, viewSwitch: viewSwitch, bindView: bindView, WIDE: WIDE, panes: panes,
+    testing: { on: trackOn, track: track, flush: flush, feedback: feedbackDialog, checkVersion: checkVersion, device: deviceCode, queue: function () { return lsGet(TQ, []); }, feedbackQueue: function () { return lsGet(TF, []); }, recent: function () { return lsGet(TR, []); }, setUrl: function (u) { urlFromTest = u; }, sheetUrl: sheetUrl, ACT: ACT } };
 })();
