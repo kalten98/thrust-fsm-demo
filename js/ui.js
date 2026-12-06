@@ -222,7 +222,7 @@ window.FSM = window.FSM || {};
     var v = view(), b = function (d, label) { return '<button type="button" data-view="' + d + '" aria-pressed="' + (v.d === d) + '">' + label + '</button>'; };
     var h = '';
     if (canSwitch()) {
-      h += '<div class="viewas"><div class="viewas-l">View as</div><div class="seg" role="group" aria-label="View as">' + b('phone', '📱 Phone') + b('tablet', '📟 Tablet') + b('computer', '💻 Computer') + '</div>';
+      h += '<div class="viewas"><div class="viewas-l">View as</div><div class="seg" role="group" aria-label="View as">' + b('phone', '📱 Phone') + b('tablet', '▭ Tablet') + b('computer', '💻 Computer') + '</div>';
       if (v.d === 'tablet') h += '<div class="seg viewas-o" role="group" aria-label="Tablet orientation">' + ['landscape', 'portrait'].map(function (o) { return '<button type="button" data-orient="' + o + '" aria-pressed="' + (v.o === o) + '">' + (o === 'landscape' ? '▭ Landscape' : '▯ Portrait') + '</button>'; }).join('') + '</div>';
       h += '</div>';
     }
