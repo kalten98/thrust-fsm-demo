@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!-- 3.9 (J T 261123): installs on the phone as its own home-screen app -->
+<link rel="manifest" href="customer.webmanifest">
+<link rel="apple-touch-icon" href="icons/customer-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FSM Customer">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0B7F7E">
+<title>FSM Customer App</title>
+<link rel="stylesheet" href="css/tokens.css?v=261206-1602">
+<style>
+  /* Phone layout from Customer UI.html (full screen, capped at phone width) */
+  html, body { height: 100%; }
+  body { background: #0f172a; display: flex; flex-direction: column; }
+  .app { flex: 1; min-height: 0; width: 100%; max-width: var(--phone-max); margin: 0 auto; background: var(--bg); display: flex; flex-direction: column; position: relative; }
+  .scr { flex: 1; overflow-y: auto; padding: 14px 16px 24px; -webkit-overflow-scrolling: touch; }
+  .appbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0 12px; }
+  .appbar { flex-wrap: wrap; row-gap: 6px; } .appbar > div:first-child { flex: 1 1 200px; min-width: 0; } .appbar > div:first-child > div { min-width: 0; }   /* 3.2: on small phones a status badge drops below instead of squeezing the title */
+  .appbar .ttl { font-size: var(--fs-xl); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .appbar .sub { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+  .icons { display: flex; gap: 8px; align-items: center; }
+  .iconbtn { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--fill); font-size: 16px; cursor: pointer; }
+  .iconbtn .n { position: absolute; top: -3px; right: -3px; background: var(--fault); color: #fff; font: 800 10px var(--font); border-radius: 999px; padding: 1px 5px; }
+  .ava { width: 36px; height: 36px; border-radius: 50%; background: var(--acc); color: #fff; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; border: 0; cursor: pointer; }
+  .faultcta { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; background: linear-gradient(135deg, #fee2e2, #fff7ed); border: 1px solid #fecaca; border-radius: var(--r-lg); padding: 12px; margin-bottom: 12px; cursor: pointer; font: inherit; }
+  .faultcta .ri { width: 36px; height: 36px; border-radius: 10px; background: var(--red-bg); display: flex; align-items: center; justify-content: center; font-size: 16px; flex: none; }
+  .co-head { display: flex; align-items: center; gap: 8px; margin: 18px 2px 8px; }
+  .co-head .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .co-head b { font-size: 13.5px; } .co-head span { font-size: 11px; color: var(--muted); }
+  .co-card { border-radius: var(--r-lg); padding: 14px; color: #fff; margin-bottom: 8px; }
+  .co-card .k { font-size: 12px; opacity: .85; } .co-card .big { font-size: 26px; font-weight: 800; margin: 2px 0; } .co-card .s { font-size: 11.5px; opacity: .9; }
+  .qa { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+  .qa button { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 4px; text-align: center; cursor: pointer; font: inherit; }
+  .qa .ic { font-size: 18px; } .qa .lb { font-size: 10px; font-weight: 700; color: var(--ink-2); margin-top: 3px; } .qa .num { font-size: 15px; font-weight: 800; color: var(--ink); }
+  .jobrow { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 10px 0; cursor: pointer; font: inherit; }
+  .jobrow:last-child { border-bottom: 0; }
+  .jobrow .ri { width: 34px; height: 34px; border-radius: 10px; background: var(--red-bg); display: flex; align-items: center; justify-content: center; flex: none; }
+  .jobrow .rb { flex: 1; min-width: 0; } .jobrow .rt { font-size: 13px; font-weight: 700; } .jobrow .rs { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .jobrow .status { white-space: normal; text-align: right; max-width: 130px; line-height: 1.25; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .tabbar { height: 62px; flex: none; background: var(--surface); border-top: 1px solid var(--line); display: flex; padding-bottom: env(safe-area-inset-bottom); }
+  .tabbar button { flex: 1; border: 0; background: none; font: 700 10.5px var(--font); color: var(--faint); cursor: pointer; }
+  .tabbar button .ic { display: block; font-size: 19px; margin-bottom: 2px; }
+  .tabbar button[aria-current="page"] { color: var(--acc); }
+  .soon { text-align: center; padding: 40px 10px; }
+  .soon .big { font-size: 36px; }
+  .back { width: 34px; height: 34px; border-radius: 10px; background: var(--fill); border: 0; font-size: 18px; font-weight: 700; cursor: pointer; }
+  /* step 2.10 — equipment */
+  .tabs { display: flex; background: #e9edf4; border-radius: 11px; padding: 3px; margin-bottom: 10px; }
+  .tabs button { flex: 1; border: 0; background: none; font: 700 12px var(--font); color: var(--muted); padding: 8px 4px; border-radius: 9px; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+  .filters { display: flex; gap: 6px; margin-bottom: 8px; }
+  .filters select, .filters input { min-height: 38px; border: 1px solid var(--line-2); border-radius: 10px; padding: 0 10px; font: 13px var(--font); background: var(--surface); min-width: 0; }
+  .filters input { flex: 1; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 6px; }
+  .chips .chip { flex: none; min-height: 30px; }
+  .sitehead { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin: 12px 2px 6px; }
+  .eqrow { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 10px; margin-bottom: 6px; cursor: pointer; }
+  .eqrow .ri { width: 36px; height: 36px; border-radius: 10px; background: var(--fill); display: flex; align-items: center; justify-content: center; font-size: 17px; flex: none; }
+  .eqrow .rb { flex: 1; min-width: 0; } .eqrow .rt { font-size: 13px; font-weight: 800; } .eqrow .rs { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .eqrow .side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+  .fb { border: 1px solid #fecaca; background: var(--red-bg); color: var(--red-ink); font: 800 10.5px var(--font); border-radius: 8px; padding: 4px 8px; cursor: pointer; }
+  .hero { height: 96px; border-radius: var(--r-lg); background: linear-gradient(135deg, #e0e7ff, #ccfbf1); display: flex; align-items: center; justify-content: center; font-size: 42px; margin-bottom: 10px; }
+  .note { font-size: 12px; border-radius: 10px; padding: 9px 11px; margin-bottom: 10px; }
+  .note.amber { background: var(--amber-bg); color: var(--amber-ink); }
+  .h3 { font-size: 13px; font-weight: 800; margin: 0 0 6px; }
+  .hist { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 9px 0; cursor: pointer; font: inherit; }
+  .hist:last-child { border-bottom: 0; }
+  .hist .rb { flex: 1; min-width: 0; } .hist .rt { font-size: 12.5px; font-weight: 700; } .hist .rs { font-size: 11px; color: var(--muted); }
+  .chev { color: var(--faint); }
+  /* step 2.12 — report a fault */
+  .rf-sec { font-size: 12px; font-weight: 800; color: var(--ink); margin: 14px 2px 6px; }
+  .rf-sec span { color: var(--muted); font-weight: 600; }
+  .rf-unit { display: flex; gap: 10px; align-items: center; }
+  .rf-unit .ri { width: 40px; height: 40px; border-radius: 10px; background: var(--fill); display: flex; align-items: center; justify-content: center; font-size: 19px; flex: none; }
+  .tagset { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg3 { display: flex; background: #e9edf4; border-radius: 11px; padding: 3px; }
+  .seg3 button { flex: 1; min-height: 36px; border: 0; background: none; font: 700 12.5px var(--font); color: var(--muted); border-radius: 9px; cursor: pointer; }
+  .seg3 button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+  .seg3 button[data-urg="Urgent"][aria-pressed="true"] { background: var(--red-bg); color: var(--red-ink); }
+  .expect { background: #f0fdfa; border: 1px solid #99f6e4; border-radius: var(--r-lg); padding: 10px 12px; font-size: 12.5px; color: var(--teal-ink); margin: 12px 0; }
+  .expect.amber { background: var(--amber-bg); border-color: #fde68a; color: var(--amber-ink); }
+  .expect b { color: inherit; }
+  .thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .thumbs .th { position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; background: var(--fill); }
+  .thumbs .th img { width: 100%; height: 100%; object-fit: cover; }
+  .thumbs .th button { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: rgba(15,23,42,.7); color: #fff; font-size: 12px; cursor: pointer; line-height: 1; }
+  .addph { width: 64px; height: 64px; border-radius: 10px; border: 1.5px dashed var(--line-2); background: var(--surface); font-size: 20px; cursor: pointer; }
+  .rf-err { background: var(--red-bg); color: var(--red-ink); border-radius: 10px; padding: 9px 11px; font-size: 12.5px; margin: 8px 0; }
+  .openjob { background: var(--amber-bg); border: 1px solid #fde68a; border-radius: var(--r-lg); padding: 12px; margin-bottom: 10px; font-size: 12.5px; color: var(--amber-ink); }
+  /* step 2.13 — job status */
+  .jhero { border-radius: var(--r-lg); padding: 14px; margin-bottom: 10px; background: linear-gradient(135deg, #ccfbf1, #f0fdfa); border: 1px solid #99f6e4; }
+  .jhero.amber { background: linear-gradient(135deg, #fef3c7, #fffbeb); border-color: #fde68a; }
+  .jhero.red { background: linear-gradient(135deg, #fee2e2, #fff7ed); border-color: #fecaca; }
+  .jhero.grey { background: var(--surface-2); border-color: var(--line); }
+  .jhero .big { font-size: 17px; font-weight: 800; color: var(--ink); }
+  .jhero .s { font-size: 12.5px; color: var(--ink-2); margin-top: 4px; }
+  .tech { display: flex; align-items: center; gap: 10px; }
+  .tech .ava2 { width: 40px; height: 40px; border-radius: 50%; background: var(--acc); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none; }
+  .tech a { color: var(--acc-ink); font-weight: 800; text-decoration: none; }
+  .tl .note2 { display: block; font-size: 11.5px; color: var(--muted); }
+  .actrow { display: grid; gap: 8px; margin: 4px 0 12px; }
+  /* step 2.14 — my jobs */
+  .pmrow .rb:focus-visible { outline: 2px solid var(--acc); }
+  .monthhead { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin: 10px 2px 6px; }
+  .pmrow { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 10px; margin-bottom: 6px; }
+  .pmrow .date { width: 46px; text-align: center; flex: none; background: #f0fdf4; color: var(--green-ink); border-radius: 10px; padding: 5px 0; font-weight: 800; line-height: 1.1; }
+  .pmrow .date small { display: block; font-size: 10px; font-weight: 700; }
+  .pmrow .rb { flex: 1; min-width: 0; cursor: pointer; } .pmrow .rt { font-size: 13px; font-weight: 800; } .pmrow .rs { font-size: 11px; color: var(--muted); }
+  /* step 2.15 — reports + printable report */
+  .repdoc { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; margin-bottom: 10px; }
+  .repdoc .lh { padding: 14px; color: #fff; }
+  .repdoc .lh b { font-size: 15px; } .repdoc .lh .s { font-size: 11px; opacity: .9; }
+  .repdoc .body { padding: 12px 14px; }
+  .repdoc h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 14px 0 4px; }
+  .repdoc h4:first-child { margin-top: 0; }
+  .repdoc ul { margin: 4px 0 0 18px; padding: 0; font-size: 12.5px; }
+  .repdoc .title { font-size: 16px; font-weight: 800; margin-bottom: 2px; }
+  .sign { border: 1.5px dashed var(--line-2); border-radius: 10px; padding: 10px; font-size: 12.5px; }
+  @media print {
+    @page { margin: 14mm; }
+    html, body { height: auto; background: #fff !important; }
+    body { display: block; }
+    .app { max-width: none; box-shadow: none; display: block; }
+    .scr { overflow: visible; padding: 0; }
+    .proto-banner, .tabbar, .demo-bar, .demo-toggle, .noprint, .toast, .ui-ov { display: none !important; }
+    .repdoc { border: 0; }
+    .repdoc .lh { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+  /* step 2.16 — notifications + profile */
+  .nrow { display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 10px 0; cursor: pointer; font: inherit; }
+  .nrow:last-child { border-bottom: 0; }
+  .nrow .ri { width: 34px; height: 34px; border-radius: 10px; background: var(--fill); display: flex; align-items: center; justify-content: center; flex: none; }
+  .nrow .rb { flex: 1; min-width: 0; font-size: 12.5px; color: var(--ink-2); } .nrow .rs { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .nrow.unread .rb { color: var(--ink); font-weight: 700; }
+  .nrow .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--acc); flex: none; margin-top: 6px; }
+  .codot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+  .prof { text-align: center; padding: 20px 14px; }
+  .prof .ava3 { width: 60px; height: 60px; border-radius: 50%; background: var(--acc); color: #fff; font-size: 22px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+  .ctcard { display: block; width: 100%; text-align: left; font: inherit; cursor: pointer; }
+  .ctcard:hover { border-color: var(--acc); }
+  .kind { font-size: 9.5px; font-weight: 800; border-radius: 6px; padding: 2px 6px; flex: none; }
+  .kind.fault { background: var(--red-bg); color: var(--red-ink); } .kind.pm { background: #f0fdf4; color: var(--green-ink); }
+  .sigimg img { display: block; max-width: 240px; height: 80px; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="proto-banner">Prototype · Customer app · fictional sample data</div>
+  <div class="scr" id="scr"></div>
+  <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
+</div>
+<script src="js/store.js?v=261206-1602"></script>
+<script src="js/rules.js?v=261206-1602"></script>
+<script src="js/report.js?v=261206-1602"></script>
+<script src="js/notify.js?v=261206-1602"></script>
+<script src="js/auth.js?v=261206-1602"></script>
+<script src="js/ui.js?v=261206-1602"></script>
+<script>
+var S = FSM.store, R = FSM.rules, U = FSM.ui, N = FSM.notify, esc = U.esc, me = null;
+var CO = { THR: { name: 'Thrust Enterprise', brands: 'Kitchen & laundry equipment · Electrolux Professional', colour: '#0b7f7e', grad: 'linear-gradient(135deg,#0ea5a4,#0b7f7e)' },
+           BTK: { name: 'BTK Professional', brands: 'LG · Panasonic', colour: '#1d4ed8', grad: 'linear-gradient(135deg,#3b82f6,#1d4ed8)' } };
+var ICON = { CH: '🧊', AHU: '🌬️', FCU: '🌀', VRO: '🏭', VRI: '❄️', SPL: '🌡️', VEN: '💨' };
+var OPEN = function (w) { return w.source === 'fault' && R.FINAL.indexOf(w.status) < 0 && w.status !== 'COMPLETED'; };   // J T: fault jobs only (for now)
+
+/* ---------- screens ---------- */
+var SCREENS = {};
+SCREENS.home = function () {
+  var u = S.get('customerUsers', me.userId);
+  var first = esc(me.name.split(' ')[0]);
+  var head = '<div class="appbar"><div><div class="ttl">Welcome back, ' + first + ' 👋</div><div class="sub">' + esc(u.title || 'Customer') + '</div></div>' +
+    '<div class="icons"><button class="iconbtn" data-go="notifications" aria-label="Notifications">🔔' + (N.unreadCount(me) ? '<span class="n">' + N.unreadCount(me) + '</span>' : '') + '</button>' +
+    '<button class="ava" data-go="profile" aria-label="Profile">' + esc(me.name.split(' ').map(function (x) { return x[0]; }).join('')) + '</button></div></div>';
+  if (u.status !== 'verified') {                                                                            // BR-12.1, BR-12.8 (rejections shown here — no company link yet, so no notifications)
+    var rej = (u.rejections || []).map(function (r) { return '<div class="card" style="background:var(--red-bg);color:var(--red-ink);text-align:left"><b>' + esc(CO[r.companyId] ? CO[r.companyId].name : r.companyId) + ' could not verify your account</b><div style="margin-top:4px">' + esc(r.reason) + '</div></div>'; }).join('');
+    if (u.status === 'rejected') return head + '<div class="card" style="text-align:center;padding:24px"><div style="font-size:34px">⛔</div><b style="font-size:var(--fs-lg)">Your sign-up was not accepted</b><p class="muted" style="margin:8px 0 0">Please contact your service provider if you think this is a mistake.</p></div>' + rej;
+    return head + '<div class="card" style="text-align:center;padding:24px"><div style="font-size:34px">⏳</div><b style="font-size:var(--fs-lg)">Your account is being verified</b>' +
+      '<p class="muted" style="margin:8px 0 0">Your service provider is linking your account to your company’s sites. Equipment and fault reporting appear once that’s done.</p></div>' + rej;
+  }
+  var eq = S.listForCustomer('equipment', me.userId), wos = S.listForCustomer('workOrders', me.userId), cts = S.listForCustomer('contracts', me.userId);
+  var h = head + '<button class="faultcta" data-go="report"><span class="ri">⚡</span><span style="flex:1"><b style="color:var(--red-ink)">Equipment faulty?</b><br><span class="muted">Report it now — it goes straight to the company that services it</span></span><span class="badge red">Report</span></button>';
+  u.links.forEach(function (l) {                                                                            // J T: grouped by company
+    var co = l.companyId, c = CO[co];
+    var myEq = eq.filter(function (e) { return e.servicingCompanyId === co; });
+    var myWo = wos.filter(function (w) { return w.companyId === co; });
+    var open = myWo.filter(OPEN).sort(function (a, b) { return b.reportedAt - a.reportedAt; });
+    var reps = myWo.filter(function (w) { return w.serviceReport; }).sort(function (a, b) { return b.serviceReport.at - a.serviceReport.at; });
+    var active = cts.filter(function (x) { return x.companyId === co && x.startDay <= FSM.clock.now() && FSM.clock.now() <= x.endDay; });
+    var faulty = myEq.filter(function (e) { return R.equipmentStatus(e.id) !== 'Operational'; }).length;
+    h += '<div class="co-head"><span class="dot" style="background:' + c.colour + '"></span><div><b>' + c.name + '</b><br><span>' + c.brands + ' · serviced on your sites</span></div></div>';
+    h += '<div class="co-card" style="background:' + c.grad + '"><div class="k">Open fault jobs</div><div class="big">' + open.length + (open.length === 1 ? ' job' : ' jobs') + '</div>' +
+      '<div class="s">' + (open.length ? esc(open[0].id) + ' · ' + esc(R.customerLabel(open[0])) : 'No open faults — all units running') + '</div></div>';
+    h += '<div class="qa"><button data-go="equipment" data-co="' + co + '"><div class="ic">📦</div><div class="num">' + myEq.length + '</div><div class="lb">Equipment' + (faulty ? ' · ' + faulty + ' ⚠' : '') + '</div></button>' +
+      '<button data-go="contracts" data-co="' + co + '"><div class="ic">📄</div><div class="num">' + active.length + '</div><div class="lb">Contracts</div></button>' +
+      '<button data-go="jobs" data-co="' + co + '"><div class="ic">📋</div><div class="num">' + open.length + '</div><div class="lb">Open faults</div></button>' +
+      '<button data-go="reports" data-co="' + co + '"><div class="ic">🧾</div><div class="num">' + reps.length + '</div><div class="lb">Reports</div></button></div>';
+    if (open.length) h += '<div class="card" style="padding:4px 12px">' + open.slice(0, 3).map(function (w) {
+      var e = S.get('equipment', w.equipmentId);
+      return '<button class="jobrow" data-go="job" data-wo="' + w.id + '"><span class="ri">' + (ICON[e.typeCode] || '⚡') + '</span><span class="rb"><span class="rt">' + w.id + ' · ' + esc(e.tag) + '</span><br><span class="rs">' + esc(e.typeName) + ' · reported ' + U.rel(w.reportedAt) + '</span></span>' + U.badge(w.status, R.customerLabel(w)) + '</button>';
+    }).join('') + (open.length > 3 ? '<button class="jobrow" data-go="jobs" data-co="' + co + '" style="justify-content:center;color:var(--acc-ink);font-weight:800;font-size:12.5px">See all ' + open.length + ' open faults ›</button>' : '') + '</div>';
+    if (reps.length) { var r = reps[0], re = S.get('equipment', r.equipmentId);
+      h += '<div class="card" style="padding:4px 12px"><button class="jobrow" data-go="reportview" data-wo="' + r.id + '"><span class="ri" style="background:var(--teal-bg)">🧾</span><span class="rb"><span class="rt">Latest report · ' + esc(r.serviceReport.id) + '</span><br><span class="rs">' + esc(re.tag) + ' · ' + U.date(r.serviceReport.at) + '</span></span><span class="badge teal">PDF</span></button></div>'; }
+  });
+  return h;
+};
+/* ---------- step 2.10: My equipment (J T: company tabs, site filter + headings) ---------- */
+var EQ = { co: null, site: '', type: '', q: '' };
+var TYPE_SHORT = { CH: 'Chiller', AHU: 'AHU', FCU: 'FCU', VRO: 'VRF outdoor', VRI: 'VRF indoor', SPL: 'Split', VEN: 'Ventilation' };
+function myLinks() { return S.get('customerUsers', me.userId).links; }
+function statusBadge(e) {
+  var s = R.equipmentStatus(e.id);
+  return '<span class="badge ' + (s === 'Operational' ? 'green' : s === 'Under repair' ? 'blue' : 'red') + '">' + s + '</span>';
+}
+SCREENS.equipment = function (co) {
+  var u = S.get('customerUsers', me.userId);
+  if (u.status !== 'verified') return SCREENS.home();
+  var links = u.links; EQ.co = links.some(function (l) { return l.companyId === co; }) ? co : (EQ.co && links.some(function (l) { return l.companyId === EQ.co; }) ? EQ.co : links[0].companyId);
+  var all = S.listForCustomer('equipment', me.userId);
+  var h = '<div class="appbar"><div><div class="ttl">My equipment</div><div class="sub">' + all.length + ' units on your sites</div></div></div>';
+  h += '<div class="tabs" role="tablist">' + links.map(function (l) { var n = all.filter(function (e) { return e.servicingCompanyId === l.companyId; }).length;
+    return '<button role="tab" data-tab="' + l.companyId + '" aria-pressed="' + (l.companyId === EQ.co) + '">' + CO[l.companyId].name.split(' ')[0] + ' · ' + n + '</button>'; }).join('') + '</div>';
+  var link = links.filter(function (l) { return l.companyId === EQ.co; })[0];
+  if (link.siteIds.indexOf(EQ.site) < 0) EQ.site = '';
+  h += '<div class="filters"><select id="eqSite" aria-label="Site"><option value="">All sites</option>' + link.siteIds.map(function (id) { return '<option value="' + id + '"' + (id === EQ.site ? ' selected' : '') + '>' + esc(S.get('sites', id).name) + '</option>'; }).join('') + '</select>' +
+    '<input id="eqQ" type="search" placeholder="Search tag, type, model, location" value="' + esc(EQ.q) + '" aria-label="Search equipment"></div>';
+  var types = []; all.forEach(function (e) { if (e.servicingCompanyId === EQ.co && types.indexOf(e.typeCode) < 0) types.push(e.typeCode); });
+  h += '<div class="chips">' + [''].concat(types).map(function (t) { return '<button class="chip" data-type="' + t + '" aria-pressed="' + (EQ.type === t) + '">' + (t ? TYPE_SHORT[t] || t : 'All') + '</button>'; }).join('') + '</div>';
+  return h + '<div id="eqList"></div>';
+};
+function drawEqList() {
+  var box = document.getElementById('eqList'); if (!box) return;
+  var q = EQ.q.trim().toLowerCase(), link = myLinks().filter(function (l) { return l.companyId === EQ.co; })[0];
+  var rows = S.listForCustomer('equipment', me.userId).filter(function (e) {
+    return e.servicingCompanyId === EQ.co && (!EQ.site || e.siteId === EQ.site) && (!EQ.type || e.typeCode === EQ.type) &&
+      (!q || (e.tag + ' ' + e.typeName + ' ' + e.model + ' ' + e.location + ' ' + e.brand).toLowerCase().indexOf(q) > -1);
+  });
+  var sites = EQ.site ? [EQ.site] : link.siteIds;
+  var h = '<div class="muted" style="margin:2px 2px 4px" id="eqCount">' + rows.length + ' unit' + (rows.length === 1 ? '' : 's') + '</div>';
+  sites.forEach(function (sid) {
+    var mine = rows.filter(function (e) { return e.siteId === sid; }); if (!mine.length) return;
+    if (!EQ.site) h += '<div class="sitehead">' + esc(S.get('sites', sid).name) + ' · ' + mine.length + '</div>';
+    h += mine.map(function (e) {
+      return '<div class="eqrow" data-go="unit" data-eq="' + e.id + '" role="button" tabindex="0"><span class="ri">' + (ICON[e.typeCode] || '📦') + '</span><span class="rb"><span class="rt">' + esc(e.tag) + '</span><br>' +
+        '<span class="rs">' + esc(e.typeName) + ' · ' + esc(e.brand) + '<br>' + esc(e.location) + '</span></span><span class="side">' + statusBadge(e) +
+        (e.contractId ? '' : '<span class="badge amber">No contract</span>') + '<button class="fb" data-go="report" data-eq="' + e.id + '" aria-label="Report a fault on ' + esc(e.tag) + '">⚠ Fault</button></span></div>';
+    }).join('');
+  });
+  box.innerHTML = rows.length ? h : '<div class="card muted" style="text-align:center">No units match.</div>';
+}
+/* ---------- step 2.10: Equipment detail (J T: + job history + upcoming PM visits) ---------- */
+SCREENS.unit = function (id) {
+  var e = S.listForCustomer('equipment', me.userId).filter(function (x) { return x.id === id; })[0];
+  var back = '<button class="back" data-go="equipment" data-co="' + (e ? e.servicingCompanyId : '') + '" aria-label="Back">‹</button>';
+  if (!e) return '<div class="appbar"><div style="display:flex;gap:10px;align-items:center">' + back + '<div class="ttl">Equipment</div></div></div><div class="card muted">This unit isn’t on your sites.</div>';
+  var site = S.get('sites', e.siteId), c = e.contractId ? S.get('contracts', e.contractId, { company: e.servicingCompanyId }) : null;
+  var team = c ? S.get('teams', c.teamId, { company: e.servicingCompanyId }) : null, next = R.nextPM(e.id);
+  var jobs = S.listForCustomer('workOrders', me.userId).filter(function (w) { return R.covers(w, e.id); });
+  var upcoming = jobs.filter(function (w) { return w.source === 'scheduled' && w.status === 'SCHEDULED'; }).sort(function (a, b) { return a.scheduledFor - b.scheduledFor; });
+  var history = jobs.filter(function (w) { return !(w.source === 'scheduled' && w.status === 'SCHEDULED'); })
+    .sort(function (a, b) { return (b.scheduledFor || b.reportedAt) - (a.scheduledFor || a.reportedAt); });
+  var h = '<div class="appbar"><div style="display:flex;gap:10px;align-items:center">' + back + '<div><div class="ttl">' + esc(e.tag) + '</div><div class="sub">' + esc(e.typeName) + '</div></div></div>' + statusBadge(e) + '</div>';
+  h += '<div class="hero">' + (ICON[e.typeCode] || '📦') + '</div>';
+  if (!c) h += '<div class="note amber">🛡️ <b>No service contract</b> for this unit' + (e.lastContractId ? ' (' + esc(e.lastContractId) + ' has expired)' : '') + '. You can still report a fault — it needs ' + CO[e.servicingCompanyId].name + '’s approval first and may be chargeable.</div>';
+  h += '<div class="card">' + [['Type', e.typeName], ['Brand · model', e.brand + ' · ' + e.model], ['Site', site.name], ['Location', e.location], ['Serviced by', CO[e.servicingCompanyId].name],
+    ['Service contract', c ? c.id + ' · ' + c.name : 'None'], ['Service team', team ? team.name : '—'], ['Response time', c ? c.slaHours + ' h (Urgent: 6 h)' : '—'],
+    ['Next maintenance', next ? U.dateTime(next.scheduledFor) : '—']].map(function (r) { return '<div class="kv"><span class="k">' + r[0] + '</span><span class="v">' + esc(r[1]) + '</span></div>'; }).join('') + '</div>';
+  h += '<button class="btn danger block" data-go="report" data-eq="' + e.id + '" style="margin-bottom:10px">⚠ Report a fault</button>';
+  h += '<div class="card"><div class="h3">Upcoming maintenance visits</div>' + (upcoming.length ? upcoming.map(function (w) {
+    var t = S.get('teams', w.assignments.slice(-1)[0].teamId, { company: w.companyId });
+    return '<button class="hist" data-go="job" data-wo="' + w.id + '"><span class="kind pm">PM</span><span class="rb"><span class="rt">' + U.dateTime(w.scheduledFor) + '</span><br><span class="rs">' + w.id + ' · ' + esc(t ? t.name : '') + (w.flags.some(function (f) { return f.type === 'rescheduleRequest'; }) ? ' · new date requested' : '') + '</span></span><span class="chev">›</span></button>';
+  }).join('') + '<div class="muted" style="margin-top:6px">Need a different date? You’ll be able to request it from the visit (step 2.14).</div>' : '<div class="muted">' + (c ? 'None in the next 3 months.' : 'No maintenance without a service contract.') + '</div>') + '</div>';
+  h += '<div class="card"><div class="h3">Job history</div>' + (history.length ? history.map(function (w) {
+    var when = w.source === 'scheduled' ? w.scheduledFor : w.reportedAt, rep = w.serviceReport;
+    return '<button class="hist" data-go="' + (rep ? 'reportview' : 'job') + '" data-wo="' + w.id + '"><span class="kind ' + (w.source === 'scheduled' ? 'pm">PM' : 'fault">Fault') + '</span><span class="rb"><span class="rt">' + w.id + (rep ? ' · ' + rep.id : '') + '</span><br><span class="rs">' + U.date(when) + (w.problemTags.length ? ' · ' + esc(w.problemTags.join(', ')) : '') + '</span></span>' + U.badge(w.status, R.customerLabel(w)) + '</button>';
+  }).join('') : '<div class="muted">No jobs yet for this unit.</div>') + '</div>';
+  return h;
+};
+/* ---------- step 2.11: My contracts (J T: grouped by company; read-only — no value, no renewal / modification actions) ---------- */
+function contractState(c) {
+  var now = FSM.clock.now();
+  if (now < c.startDay) return ['blue', 'Starts ' + U.date(c.startDay)];
+  if (now > c.endDay) return ['grey', 'Expired'];
+  var days = Math.ceil((c.endDay - now) / 86400000);
+  return days <= 30 ? ['amber', 'Active · ends in ' + days + ' d'] : ['green', 'Active'];
+}
+function contractUnits(c) { return S.listForCustomer('equipment', me.userId).filter(function (e) { return e.contractId === c.id; }); }
+SCREENS.contracts = function () {
+  var u = S.get('customerUsers', me.userId);
+  if (u.status !== 'verified') return SCREENS.home();
+  var cts = S.listForCustomer('contracts', me.userId);
+  var h = '<div class="appbar"><div style="display:flex;gap:10px;align-items:center"><button class="back" data-go="home" aria-label="Back">‹</button><div><div class="ttl">My contracts</div><div class="sub">' + cts.length + ' service contract' + (cts.length === 1 ? '' : 's') + '</div></div></div></div>';
+  u.links.forEach(function (l) {
+    var c0 = CO[l.companyId], mine = cts.filter(function (c) { return c.companyId === l.companyId; }).sort(function (a, b) { return b.endDay - a.endDay; });
+    h += '<div class="co-head"><span class="dot" style="background:' + c0.colour + '"></span><div><b>' + c0.name + '</b><br><span>' + c0.brands + '</span></div></div>';
+    if (!mine.length) { h += '<div class="card muted">No service contract with ' + c0.name + ' for your sites. Faults on its units need approval first and may be chargeable.</div>'; return; }
+    h += mine.map(function (c) {
+      var st = contractState(c), team = S.get('teams', c.teamId, { company: c.companyId }), n = contractUnits(c).length;
+      return '<button class="card ctcard" data-go="contract" data-wo="' + c.id + '"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div style="text-align:left"><b style="font-size:13.5px">' + esc(c.name) + '</b><br><span class="muted">' + c.id + ' · ' + esc(c.type) + '</span></div><span class="badge ' + st[0] + '">' + st[1] + '</span></div>' +
+        '<div class="kv"><span class="k">Period</span><span class="v">' + U.date(c.startDay) + ' – ' + U.date(c.endDay) + '</span></div>' +
+        '<div class="kv"><span class="k">Units covered</span><span class="v">' + n + '</span></div>' +
+        '<div class="kv"><span class="k">Response time</span><span class="v">' + c.slaHours + ' h</span></div>' +
+        '<div class="kv"><span class="k">Service team</span><span class="v">' + esc(team ? team.name : '—') + '</span></div></button>';
+    }).join('');
+  });
+  return h;
+};
+SCREENS.contract = function (id) {
+  var c = S.listForCustomer('contracts', me.userId).filter(function (x) { return x.id === id; })[0];
+  var back = '<button class="back" data-go="contracts" aria-label="Back">‹</button>';
+  if (!c) return '<div class="appbar"><div style="display:flex;gap:10px;align-items:center">' + back + '<div class="ttl">Contract</div></div></div><div class="card muted">This contract isn’t for your sites.</div>';
+  var st = contractState(c), team = S.get('teams', c.teamId, { company: c.companyId }), units = contractUnits(c), sett = S.settings(c.companyId);
+  var upcoming = S.listForCustomer('workOrders', me.userId).filter(function (w) { return w.source === 'scheduled' && w.status === 'SCHEDULED' && units.some(function (e) { return R.covers(w, e.id); }); });
+  var h = '<div class="appbar"><div style="display:flex;gap:10px;align-items:center">' + back + '<div><div class="ttl">' + c.id + '</div><div class="sub">' + esc(c.name) + '</div></div></div><span class="badge ' + st[0] + '">' + st[1] + '</span></div>';
+  h += '<div class="card">' + [['Service provider', CO[c.companyId].name], ['Contract type', c.type], ['Period', U.date(c.startDay) + ' – ' + U.date(c.endDay)], ['Service team', team ? team.name : '—']]
+    .map(function (r) { return '<div class="kv"><span class="k">' + r[0] + '</span><span class="v">' + esc(r[1]) + '</span></div>'; }).join('') + '</div>';
+  h += '<div class="card"><div class="h3">Coverage</div>' + [['Response time — Normal / Minor', c.slaHours + ' hours'], ['Response time — Urgent', Math.min(c.slaHours, sett.urgentResponseHours) + ' hours'],
+    ['Preventive maintenance', 'Every ' + (sett.pmIntervalMonths || 3) + ' months per unit'], ['Upcoming PM visits (next 3 months)', String(upcoming.length)], ['Spare parts', c.partsIncluded ? 'Included' : 'Chargeable'], ['Fault repair labour', 'Not included — chargeable']]   // J T 261004: labour not included for now
+    .map(function (r) { return '<div class="kv"><span class="k">' + r[0] + '</span><span class="v">' + esc(r[1]) + '</span></div>'; }).join('') +
+    '<div class="muted" style="margin-top:6px">PM frequency shown is the demo setting; the contract’s own frequency will be entered later.</div></div>';
+  var sites = []; units.forEach(function (e) { if (sites.indexOf(e.siteId) < 0) sites.push(e.siteId); });
+  h += '<div class="card"><div class="h3">Units covered · ' + units.length + '</div>' + (units.length ? sites.map(function (sid) {
+    var mine = units.filter(function (e) { return e.siteId === sid; });
+    return '<div class="sitehead" style="margin-top:6px">' + esc(S.get('sites', sid).name) + ' · ' + mine.length + '</div>' + mine.map(function (e) {
+      return '<button class="hist" data-go="unit" data-eq="' + e.id + '"><span class="kind pm" style="background:var(--fill);color:var(--ink-2)">' + (ICON[e.typeCode] || '📦') + '</span><span class="rb"><span class="rt">' + esc(e.tag) + '</span><br><span class="rs">' + esc(e.typeName) + ' · ' + esc(e.location) + '</span></span>' + statusBadge(e) + '</button>';
+    }).join('');
+  }).join('') : '<div class="muted">' + (st[1] === 'Expired' ? 'This contract has ended — its units are no longer covered.' : 'No units listed.') + '</div>') + '</div>';
+  h += '<div class="muted" style="text-align:center;margin:4px 0 10px">Questions about this contract? Contact ' + CO[c.companyId].name + '.</div>';
+  return h;
+};
+/* ---------- step 2.12: Report a fault (BR-1; J T: photos optional, Urgent needs a reason) ---------- */
+var RF = null;
+function freshRF(eqId) { return { eq: eqId || null, mode: null, tags: [], urgency: 'Normal', reason: '', visit: 'ASAP', desc: '', photos: [] }; }
+function openFaults(eqId) { return S.listForCustomer('workOrders', me.userId).filter(function (w) { return R.covers(w, eqId) && w.source === 'fault' && ['COMPLETED', 'CLOSED', 'DECLINED', 'CANCELLED', 'DUPLICATE'].indexOf(w.status) < 0; }).sort(function (a, b) { return b.reportedAt - a.reportedAt; }); }
+function activeContract(e) { if (!e.contractId) return null; var c = S.get('contracts', e.contractId, { company: e.servicingCompanyId }), now = FSM.clock.now(); return c && c.startDay <= now && now <= c.endDay ? c : null; }
+function expectHtml() {
+  var e = S.get('equipment', RF.eq), co = e.servicingCompanyId, st = S.settings(co), c = activeContract(e), u = RF.urgency;
+  if (!c) return '<div class="expect amber" id="rfExpect">🛡️ <b>Needs approval first.</b> This unit has no active service contract, so ' + CO[co].name + ' must approve before a team is assigned. The repair may be chargeable.</div>';
+  var p = R.pickTeam({ id: 'new', companyId: co, equipmentId: e.id, assignments: [] }), team = S.get('teams', p.teamId, { company: co });
+  var ack = st.ackLimitMin[u], ackTxt = (ack >= 60 ? ack / 60 + ' h' : ack + ' min') + (u === 'Urgent' ? ', any time (24/7)' : ' within office hours (Mon–Sat 08:00–18:00)');
+  var arr = u === 'Urgent' ? Math.min(c.slaHours, st.urgentResponseHours) : c.slaHours;
+  return '<div class="expect" id="rfExpect">✅ <b>' + esc(team ? team.name : 'A team') + '</b> will be assigned straight away' + (p.reason === 'contract' ? ' (your contract team)' : ' (contract team is fully booked — next available team)') + '.<br>' +
+    'They confirm within <b>' + ackTxt + '</b> and aim to be on site within <b>' + arr + ' h</b>' + (u === 'Urgent' ? ' (any time)' : '') + '.</div>';
+}
+SCREENS.report = function (eqId) {
+  var u = S.get('customerUsers', me.userId);
+  if (u.status !== 'verified') return SCREENS.home();
+  if (!RF || RF.eq !== (eqId || null)) RF = freshRF(eqId);
+  var mine = S.listForCustomer('equipment', me.userId), e = RF.eq ? mine.filter(function (x) { return x.id === RF.eq; })[0] : null;
+  var h = '<div class="appbar"><div style="display:flex;gap:10px;align-items:center"><button class="back" data-go="' + (e ? 'unit' : 'home') + '"' + (e ? ' data-eq="' + e.id + '"' : '') + ' aria-label="Back">‹</button><div><div class="ttl">Report a fault</div><div class="sub">It goes straight to the company that services the unit</div></div></div></div>';
+  if (!e) {                                                                                                // pick a unit
+    h += '<div class="card"><label class="lbl" for="rfUnit">Which unit is faulty? *</label><select class="inp" id="rfUnit" style="margin:0"><option value="">Choose a unit…</option>';
+    u.links.forEach(function (l) { l.siteIds.forEach(function (sid) {
+      var units = mine.filter(function (x) { return x.servicingCompanyId === l.companyId && x.siteId === sid; }); if (!units.length) return;
+      h += '<optgroup label="' + esc(CO[l.companyId].name + ' · ' + S.get('sites', sid).name) + '">' + units.map(function (x) { return '<option value="' + x.id + '">' + esc(x.tag + ' — ' + x.typeName + ' · ' + x.location) + '</option>'; }).join('') + '</optgroup>';
+    }); });
+    return h + '</select><div class="muted" style="margin-top:8px">Tip: you can also tap ⚠ Fault on a unit in My equipment.</div></div>';
+  }
+  h += '<div class="card rf-unit"><span class="ri">' + (ICON[e.typeCode] || '📦') + '</span><span style="flex:1;min-width:0"><b>' + esc(e.tag) + '</b><br><span class="muted">' + esc(e.typeName) + ' · ' + esc(S.get('sites', e.siteId).name) + ' · ' + esc(e.location) + '<br>' + CO[e.servicingCompanyId].name + '</span></span><button class="btn sm secondary" data-go="report" aria-label="Choose another unit">Change</button></div>';
+  var open = openFaults(e.id);
+  if (open.length && RF.mode !== 'new') {                                                                  // BR-1.8 / 1.9
+    h += '<div class="openjob">⧉ <b>This unit already has ' + (open.length === 1 ? 'an open job' : open.length + ' open jobs') + ':</b>' + open.map(function (w) { return '<br>• ' + w.id + ' — ' + esc(w.problemTags.join(', ')) + ' · ' + esc(R.customerLabel(w)); }).join('') + '</div>';
+    if (RF.mode === 'update') return h + '<div class="card"><label class="lbl" for="rfUpd">Add an update to ' + open[0].id + ' *</label><textarea class="inp" id="rfUpd" placeholder="e.g. The leak is getting worse — now dripping onto the carpet"></textarea><div id="rfErr"></div><button class="btn block" data-rf="sendUpdate" data-wo="' + open[0].id + '">Send update</button><button class="btn block secondary" style="margin-top:8px" data-rf="back">Back</button></div>';
+    return h + '<button class="btn block" data-rf="update">Same problem — add an update</button><button class="btn block secondary" style="margin-top:8px" data-rf="new">This is a different fault — continue</button>';
+  }
+  var tags = (S.ref('equipmentTypes').filter(function (t) { return t.code === e.typeCode; })[0] || { problemTags: [] }).problemTags, st = S.settings(e.servicingCompanyId);
+  h += '<div class="rf-sec">What’s the problem? * <span>(pick one or more)</span></div><div class="tagset">' + tags.map(function (t) { return '<button class="chip" data-tag="' + esc(t) + '" aria-pressed="' + (RF.tags.indexOf(t) > -1) + '">' + esc(t) + '</button>'; }).join('') + '</div>';
+  h += '<div class="rf-sec"><label for="rfDesc">Describe the fault *</label></div><textarea class="inp" id="rfDesc" placeholder="What happened? Any error code? Where exactly?">' + esc(RF.desc) + '</textarea>';
+  h += '<div class="rf-sec">How urgent? *</div><div class="seg3">' + ['Minor', 'Normal', 'Urgent'].map(function (x) { return '<button data-urg="' + x + '" aria-pressed="' + (RF.urgency === x) + '">' + x + '</button>'; }).join('') + '</div>';
+  h += '<div id="rfReasonBox"' + (RF.urgency === 'Urgent' ? '' : ' hidden') + '><div class="rf-sec"><label for="rfReason">Why is it urgent? *</label></div><input class="inp" id="rfReason" placeholder="e.g. Server room overheating · water near electrics · whole floor without cooling" value="' + esc(RF.reason) + '"></div>';
+  h += '<div class="rf-sec">Preferred visit</div><div class="seg3">' + ['ASAP', 'Today', 'Tomorrow'].map(function (x) { return '<button data-visit="' + x + '" aria-pressed="' + (RF.visit === x) + '">' + x + '</button>'; }).join('') + '</div>';
+  h += expectHtml();
+  h += '<div class="rf-sec">Photos <span>(optional · up to ' + st.maxPhotos + ')</span></div><div class="thumbs" id="rfThumbs"></div><input type="file" id="rfFile" accept="image/*" multiple hidden>';
+  h += '<div id="rfErr"></div><button class="btn block" data-rf="submit" style="margin-top:14px">Submit fault report</button>';
+  return h;
+};
+function drawThumbs() {
+  var box = document.getElementById('rfThumbs'); if (!box || !RF) return;
+  var max = S.settings(S.get('equipment', RF.eq).servicingCompanyId).maxPhotos;
+  box.innerHTML = RF.photos.map(function (p, i) { return '<div class="th"><img alt="' + esc(p.name) + '" data-fid="' + p.id + '"><button data-rmph="' + i + '" aria-label="Remove photo">×</button></div>'; }).join('') + (RF.photos.length < max ? '<button class="addph" data-rf="addPhoto" aria-label="Add photo">📷</button>' : '');
+  box.querySelectorAll('img[data-fid]').forEach(function (img) { FSM.store.files.url(img.dataset.fid).then(function (u) { if (u) img.src = u; }); });
+}
+function showErr(msg) { var b = document.getElementById('rfErr'); if (b) b.innerHTML = msg ? '<div class="rf-err" role="alert">' + esc(msg) + '</div>' : ''; }
+document.addEventListener('click', function (ev) {
+  if (!RF || current !== 'report') return;
+  var t;
+  if ((t = ev.target.closest('[data-tag]'))) { var g = t.dataset.tag, k = RF.tags.indexOf(g); if (k > -1) RF.tags.splice(k, 1); else RF.tags.push(g); t.setAttribute('aria-pressed', k < 0); return; }
+  if ((t = ev.target.closest('[data-urg]'))) { RF.urgency = t.dataset.urg; document.querySelectorAll('[data-urg]').forEach(function (b) { b.setAttribute('aria-pressed', b === t); }); document.getElementById('rfReasonBox').hidden = RF.urgency !== 'Urgent'; document.getElementById('rfExpect').outerHTML = expectHtml(); return; }
+  if ((t = ev.target.closest('[data-visit]'))) { RF.visit = t.dataset.visit; document.querySelectorAll('[data-visit]').forEach(function (b) { b.setAttribute('aria-pressed', b === t); }); return; }
+  if ((t = ev.target.closest('[data-rmph]'))) { RF.photos.splice(+t.dataset.rmph, 1); drawThumbs(); return; }
+  if (!(t = ev.target.closest('[data-rf]'))) return;
+  var act = t.dataset.rf;
+  if (act === 'new' || act === 'update' || act === 'back') { RF.mode = act === 'back' ? null : act; render(); return; }
+  if (act === 'addPhoto') { document.getElementById('rfFile').click(); return; }
+  if (act === 'sendUpdate') {
+    var txt = document.getElementById('rfUpd').value.trim(); if (txt.length < 5) return showErr('Write what has changed.');
+    var w = S.listForCustomer('workOrders', me.userId).filter(function (x) { return x.id === t.dataset.wo; })[0];
+    try { R.addCustomerUpdate(w.id, w.companyId, me.userId, txt); RF = null; U.toast('Update added to ' + w.id); location.hash = 'job/' + w.id; } catch (er) { showErr(er.message); }
+    return;
+  }
+  if (act === 'submit') {
+    try {
+      var r = R.reportFault({ userId: me.userId, equipmentId: RF.eq, urgency: RF.urgency, urgentReason: RF.reason, problemTags: RF.tags.slice(), description: RF.desc,
+        preferredVisit: RF.visit, photos: RF.photos.slice(), confirmDifferentFault: RF.mode === 'new' });
+      if (r.needsConfirm) { RF.mode = null; render(); return; }
+      RF = null; U.toast('Fault received — job ' + r.id); location.hash = 'job/' + r.id;
+    } catch (er) { showErr(er.message.replace(/\s*\(BR-[\d.]+\)$/, '')); }
+  }
+});
+document.addEventListener('input', function (ev) {
+  if (!RF) return;
+  if (ev.target.id === 'rfDesc') RF.desc = ev.target.value;
+  if (ev.target.id === 'rfReason') RF.reason = ev.target.value;
+});
+document.addEventListener('change', function (ev) {
+  if (ev.target.id === 'rfUnit' && ev.target.value) { location.hash = 'report/' + ev.target.value; return; }
+  if (ev.target.id === 'rfFile' && RF) {
+    var max = S.settings(S.get('equipment', RF.eq).servicingCompanyId).maxPhotos, files = [].slice.call(ev.target.files, 0, Math.max(0, max - RF.photos.length));
+    Promise.all(files.map(function (f) { return FSM.store.files.put(f, f.name); })).then(function (refs) { RF.photos = RF.photos.concat(refs); drawThumbs(); ev.target.value = ''; })
+      .catch(function () { showErr('Could not add that photo.'); });
+  }
+});
+/* ---------- step 2.13: Job status (J T: technician name + phone once confirmed; no acknowledgement countdown) ---------- */
+function myJob(id) { return S.listForCustomer('workOrders', me.userId).filter(function (w) { return w.id === id; })[0]; }
+function techOf(w) {                                                                                     // who confirmed the job (or the team lead if a dispatcher confirmed for them)
+  var a = w.assignments.slice(-1)[0]; if (!a) return null;
+  var ack = w.events.filter(function (e) { return e.to === 'ACKNOWLEDGED'; }).pop(), st = ack && S.get('staff', ack.actor);
+  if (st && st.role === 'technician') return st;
+  var team = S.get('teams', a.teamId, { company: w.companyId }); return team ? S.get('staff', team.memberIds[0]) : null;
+}
+function heroFor(w) {
+  var a = w.assignments.slice(-1)[0], team = a ? S.get('teams', a.teamId, { company: w.companyId }) : null, tn = team ? team.name : 'the team', coName = CO[w.companyId].name;
+  var pm = w.source === 'scheduled', last = w.events.filter(function (e) { return !e.kind; }).pop();
+  switch (w.status) {
+    case 'SCHEDULED': return ['', 'Maintenance visit scheduled', U.dateTime(w.scheduledFor) + ' · ' + tn + (R.isOverdue(w) ? ' · overdue — the team will contact you' : '')];
+    case 'REPORTED': case 'ASSIGNED': return ['', 'Waiting for ' + tn + ' to confirm', 'Your fault has been sent to ' + coName + '.'];                       // no countdown (J T)
+    case 'PENDING_APPROVAL': return ['amber', 'Waiting for ' + coName + ' to approve', 'This unit has no active service contract, so the job must be approved before a team is assigned. It may be chargeable.'];
+    case 'ESCALATED': return ['amber', 'Finding an available team', 'We are moving your job to another team.'];
+    case 'ACKNOWLEDGED': return ['', tn + ' confirmed', 'The technician will head to site.'];
+    case 'EN_ROUTE': return ['', 'Technician on the way', ''];
+    case 'ON_SITE': return ['', 'Technician on site', pm ? 'Maintenance visit in progress.' : ''];
+    case 'IN_PROGRESS': return ['', pm ? 'Maintenance in progress' : 'Repair in progress', ''];
+    case 'AWAITING_PARTS': return ['amber', 'Waiting for parts', last && last.note ? last.note : ''];
+    case 'COMPLETED': return [w.flags.some(function (f) { return f.type === 'disputed'; }) ? 'amber' : '', w.flags.some(function (f) { return f.type === 'disputed'; }) ? 'We’re looking into your concern' : 'Completed — please confirm the report', w.serviceReport ? 'Report ' + w.serviceReport.id : ''];
+    case 'CLOSED': return ['grey', 'Closed', w.serviceReport ? 'Report ' + w.serviceReport.id : ''];
+    case 'DECLINED': return ['red', 'Not accepted', last ? last.note : ''];
+    case 'CANCELLED': return ['grey', 'Cancelled', last && last.note ? last.note : ''];
+    case 'DUPLICATE': return ['grey', 'Merged into ' + (w.duplicateOf || 'another job'), 'Your details were added to that job.'];
+  }
+  return ['', R.customerLabel(w), ''];
+}
+var CUST_EVENT = { REPORTED: 'Fault received', SCHEDULED: 'Visit scheduled', PENDING_APPROVAL: 'Waiting for approval', ASSIGNED: 'Team assigned', ESCALATED: 'Finding an available team',
+  ACKNOWLEDGED: 'Team confirmed', EN_ROUTE: 'Technician on the way', ON_SITE: 'Technician on site', IN_PROGRESS: 'Work in progress', AWAITING_PARTS: 'Waiting for parts',
+  COMPLETED: 'Completed — report issued', CLOSED: 'Closed', DECLINED: 'Not accepted', CANCELLED: 'Cancelled', DUPLICATE: 'Merged into another job' };
+function custTimeline(w) {                                                                                // customer-facing subset (BR-14.2)
+  var out = [];
+  w.events.forEach(function (e, i) {
+    var line = null, sub = '';
+    if (!e.kind) {
+      line = CUST_EVENT[e.to] || e.to;
+      if (e.to === 'ASSIGNED') { var a = w.assignments.filter(function (x) { return x.assignedAt <= e.at; }).pop(); var t = a && S.get('teams', a.teamId, { company: w.companyId }); line = (t ? t.name : 'Team') + ' assigned'; }
+      if (e.to === 'DECLINED' || e.to === 'CANCELLED' || e.to === 'AWAITING_PARTS') sub = e.note;
+      if (e.to === 'REPORTED' && w.urgentReason) sub = 'Urgent: ' + w.urgentReason;
+    } else if (e.kind === 'customerUpdate') { line = 'Your update'; sub = e.note; }
+    else if (e.kind === 'rescheduled') { line = 'Visit date changed'; sub = e.note.replace(/ \(approved by .*\)$/, ''); }
+    else if (e.kind === 'rescheduleRequest') { line = 'You asked for a new date'; }
+    else if (e.kind === 'linkedFault') { line = 'Defect found — ' + e.note.replace('Fault raised: ', 'job ') + ' raised'; }
+    else if (e.kind === 'dispute') { line = 'You raised a concern'; sub = e.note.replace(/^Customer dispute: /, ''); }
+    else if (e.kind === 'urgency') { line = 'Urgency changed'; sub = e.note.replace(/:.*$/, ''); }
+    if (line) out.push({ at: e.at, line: line, sub: sub, bad: e.to === 'ESCALATED' || e.to === 'DECLINED' });
+  });
+  return out;
+}
+SCREENS.job = function (id) {
+  var w = myJob(id), back = '<button class="back" data-go="home" aria-label="Back">‹</button>';
+  if (!w) return '<div class="appbar"><div style="display:flex;gap:10px;align-items:center">' + back + '<div class="ttl">Job</div></div></div><div class="card muted">This job isn’t on your sites.</div>';
+  var e = S.get('equipment', w.equipmentId), site = S.get('sites', w.siteId), pm = w.source === 'scheduled', hero = heroFor(w);
+  var h = '<div class="appbar"><div style="display:flex;gap:10px;align-items:center">' + back + '<div><div class="ttl">' + w.id + '</div><div class="sub">' + (pm ? 'Maintenance visit' : esc(e.typeName) + ' fault') + ' · ' + esc(e.tag) + '</div></div></div>' + U.badge(w.status, R.customerLabel(w)) + '</div>';
+  h += '<div class="jhero ' + hero[0] + '" id="jHero"><div class="big">' + esc(hero[1]) + '</div>' + (hero[2] ? '<div class="s">' + esc(hero[2]) + '</div>' : '') + '</div>';
+  var actions = '';
+  var open = ['COMPLETED'].concat(R.FINAL).indexOf(w.status) < 0;
+  if (!pm && ['REPORTED', 'PENDING_APPROVAL', 'ASSIGNED'].indexOf(w.status) > -1) actions += '<button class="btn secondary block" data-job="cancel" data-wo="' + w.id + '">Cancel this job</button>';
+  if (open && !pm) actions += '<button class="btn secondary block" data-job="update" data-wo="' + w.id + '">Add an update</button>';
+  if (w.status === 'COMPLETED' && !w.flags.some(function (f) { return f.type === 'disputed'; }))
+    actions = '<button class="btn block" data-job="confirm" data-wo="' + w.id + '">✓ Confirm the report</button><button class="btn secondary block" data-job="dispute" data-wo="' + w.id + '">Something’s not right</button>' + actions;
+  if (w.serviceReport) actions += '<button class="btn secondary block" data-go="reportview" data-wo="' + w.id + '">View report ' + w.serviceReport.id + '</button>';
+  if (pm && w.status === 'SCHEDULED') { var rq = w.flags.filter(function (f) { return f.type === 'rescheduleRequest'; })[0];
+    actions += rq ? '<div class="note amber">You asked to move this visit to <b>' + U.date(rq.date) + '</b> — waiting for the service company to confirm.</div>' : '<button class="btn secondary block" data-job="reschedule" data-wo="' + w.id + '">Request a new date</button>'; }
+  if (actions) h += '<div class="actrow">' + actions + '</div>';
+  var a = w.assignments.slice(-1)[0], team = a ? S.get('teams', a.teamId, { company: w.companyId }) : null;
+  var confirmed = w.events.some(function (x) { return x.to === 'ACKNOWLEDGED' || x.to === 'ON_SITE'; }) && R.FINAL.indexOf(w.status) < 0 && w.status !== 'ESCALATED';
+  if (team && ['PENDING_APPROVAL', 'DECLINED'].indexOf(w.status) < 0) {
+    var t = confirmed ? techOf(w) : null;
+    h += '<div class="card"><div class="h3">Your service team</div>' + (t
+      ? '<div class="tech"><span class="ava2">' + esc(t.name.split(' ').map(function (x) { return x[0]; }).join('')) + '</span><span style="flex:1"><b>' + esc(t.name) + '</b><br><span class="muted">' + esc(team.name) + ' · ' + CO[w.companyId].name + '</span></span><a href="tel:' + esc(t.phone.replace(/\s/g, '')) + '" aria-label="Call ' + esc(t.name) + '">📞 ' + esc(t.phone) + '</a></div>'
+      : '<div class="kv"><span class="k">Team</span><span class="v">' + esc(team.name) + '</span></div><div class="muted">Technician details appear once the team confirms.</div>');
+    if (!pm && R.onSiteAt(w) == null && ['ASSIGNED', 'ACKNOWLEDGED', 'EN_ROUTE', 'ESCALATED'].indexOf(w.status) > -1) h += '<div class="kv"><span class="k">Expected on site by</span><span class="v">' + U.dateTime(R.responseDue(w)) + '</span></div>';
+    h += '</div>';
+  }
+  h += '<div class="card"><div class="h3">' + (pm ? 'Visit' : 'Fault') + ' details</div>' +
+    [['Equipment', e.tag + ' — ' + e.typeName], ['Location', site.name + ' · ' + e.location], ['Serviced by', CO[w.companyId].name]]
+      .concat(pm ? [['Visit date', U.dateTime(w.scheduledFor)]] : [['Problem', w.problemTags.join(', ')], ['Urgency', w.urgency + (w.urgentReason ? ' — ' + w.urgentReason : '')], ['Preferred visit', w.preferredVisit], ['Reported', U.dateTime(w.reportedAt)]])
+      .map(function (r) { return '<div class="kv"><span class="k">' + r[0] + '</span><span class="v">' + esc(r[1]) + '</span></div>'; }).join('') +
+    (pm ? '' : '<p style="margin:10px 0 0;font-size:13px">' + esc(w.description) + '</p>') +
+    (w.photos.length ? '<div class="thumbs" style="margin-top:10px" id="jPhotos">' + w.photos.map(function (p) { return '<div class="th"><img alt="' + esc(p.name) + '" data-fid="' + p.id + '"></div>'; }).join('') + '</div>' : '') +
+    '<button class="btn sm secondary" style="margin-top:10px" data-go="unit" data-eq="' + e.id + '">View equipment</button></div>';
+  var links = w.flags.filter(function (f) { return f.type === 'fromPM' || f.type === 'linkedFault'; });
+  if (links.length || w.duplicateOf) h += '<div class="card"><div class="h3">Related</div>' + links.map(function (f) { return '<button class="hist" data-go="job" data-wo="' + f.woId + '"><span class="rb"><span class="rt">' + f.woId + '</span><br><span class="rs">' + (f.type === 'fromPM' ? 'Found during maintenance visit' : 'Fault raised during this visit') + '</span></span><span class="chev">›</span></button>'; }).join('') +
+    (w.duplicateOf ? '<button class="hist" data-go="job" data-wo="' + w.duplicateOf + '"><span class="rb"><span class="rt">' + w.duplicateOf + '</span><br><span class="rs">Your report was merged into this job</span></span><span class="chev">›</span></button>' : '') + '</div>';
+  var tl = custTimeline(w);
+  h += '<div class="card"><div class="h3">Progress</div><ol class="tl">' + tl.map(function (x, i) { return '<li class="' + (x.bad ? 'bad' : i === tl.length - 1 ? 'cur' : 'done') + '">' + esc(x.line) + ' <span class="d">· ' + U.dateTime(x.at) + '</span>' + (x.sub ? '<span class="note2">' + esc(x.sub) + '</span>' : '') + '</li>'; }).join('') + '</ol></div>';
+  return h;
+};
+function ymdOf(ms) { var d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function jobAction(act, w) {
+  var run = function (fn) { return function (root) { fn(root); render(); }; };
+  if (act === 'reschedule') {                                                                              // BR-18.9: within 7 days, the Manager/Owner approves (BR-18.12)
+    var win = R.rescheduleWindow(w);
+    U.dialog({ title: 'Request a new date', sub: w.id + ' · planned ' + U.dateTime(w.scheduledFor) + '. Pick a working day between ' + U.date(win.from) + ' and ' + U.date(win.to) + '. The service company will approve or suggest otherwise.',
+      body: '<label class="lbl" for="jd">New date *</label><input class="inp" type="date" id="jd" min="' + ymdOf(win.from) + '" max="' + ymdOf(win.to) + '"><label class="lbl" for="jx">Reason *</label><input class="inp" id="jx" placeholder="e.g. Roof access closed that day">', confirm: 'Send request',
+      onConfirm: run(function (r) { var v = r.querySelector('#jd').value; if (!v) throw new Error('Pick a date.'); var p = v.split('-');
+        R.requestReschedule(w.id, w.companyId, me.userId, new Date(+p[0], +p[1] - 1, +p[2]).getTime(), r.querySelector('#jx').value); U.toast('Request sent — the service company will confirm'); }) });
+    return;
+  }
+  if (act === 'cancel') U.dialog({ title: 'Cancel ' + w.id + '?', sub: 'The service team will be told. You can report it again later if needed.', body: '<label class="lbl" for="jx">Reason (optional)</label><input class="inp" id="jx" placeholder="e.g. Fixed itself after a restart">', confirm: 'Cancel job', danger: true, cancel: 'Keep job',
+    onConfirm: run(function (r) { R.cancel(w.id, w.companyId, me.userId, r.querySelector('#jx').value); U.toast(w.id + ' cancelled'); }) });
+  if (act === 'update') U.dialog({ title: 'Add an update', sub: 'Sent to the dispatcher and the team for ' + w.id + '.', body: '<textarea class="inp" id="jx" placeholder="What has changed?"></textarea>', confirm: 'Send update',
+    onConfirm: run(function (r) { var v = r.querySelector('#jx').value.trim(); if (v.length < 5) throw new Error('Write what has changed.'); R.addCustomerUpdate(w.id, w.companyId, me.userId, v); U.toast('Update sent'); }) });
+  if (act === 'confirm') U.dialog({ title: 'Confirm the report?', sub: 'This closes ' + w.id + '. If something isn’t right, choose “Something’s not right” instead.', confirm: 'Confirm & close',
+    onConfirm: run(function () { R.confirmReport(w.id, w.companyId, me.userId); U.toast(w.id + ' closed — thank you'); }) });
+  if (act === 'dispute') U.dialog({ title: 'Something’s not right', sub: 'Tell us what’s wrong — the dispatcher will review it and may reopen the job.', body: '<textarea class="inp" id="jx" placeholder="e.g. The noise came back the next day"></textarea>', confirm: 'Send',
+    onConfirm: run(function (r) { var v = r.querySelector('#jx').value.trim(); if (!v) throw new Error('Say what is wrong.'); R.dispute(w.id, w.companyId, me.userId, v); U.toast('Thanks — we’re looking into it'); }) });
+}
+document.addEventListener('click', function (ev) {
+  var t = ev.target.closest('[data-job]'); if (!t) return;
+  var w = myJob(t.dataset.wo); if (w) jobAction(t.dataset.job, w);
+});
+function drawJobPhotos() { document.querySelectorAll('#jPhotos img[data-fid], .sigimg img[data-fid]').forEach(function (img) { FSM.store.files.url(img.dataset.fid).then(function (u) { if (u) img.src = u; }); }); }
+/* ---------- step 2.14: My jobs (J T: open faults + upcoming PM only — past jobs stay in each unit's history) ---------- */
+var JB = { co: null };
+SCREENS.jobs = function (co) {
+  var u = S.get('customerUsers', me.userId);
+  if (u.status !== 'verified') return SCREENS.home();
+  var links = u.links; JB.co = links.some(function (l) { return l.companyId === co; }) ? co : (JB.co || links[0].companyId);
+  var all = S.listForCustomer('workOrders', me.userId);
+  var isOpenFault = function (w) { return w.source === 'fault' && ['COMPLETED'].concat(R.FINAL).indexOf(w.status) < 0; };
+  var isUpcoming = function (w) { return w.source === 'scheduled' && w.status === 'SCHEDULED'; };
+  var h = '<div class="appbar"><div><div class="ttl">My jobs</div><div class="sub">Open faults and upcoming maintenance</div></div></div>';
+  h += '<div class="tabs" role="tablist">' + links.map(function (l) { var n = all.filter(function (w) { return w.companyId === l.companyId && (isOpenFault(w) || isUpcoming(w)); }).length;
+    return '<button role="tab" data-jtab="' + l.companyId + '" aria-pressed="' + (l.companyId === JB.co) + '">' + CO[l.companyId].name.split(' ')[0] + ' · ' + n + '</button>'; }).join('') + '</div>';
+  var mine = all.filter(function (w) { return w.companyId === JB.co; });
+  var faults = mine.filter(isOpenFault).sort(function (a, b) { return b.reportedAt - a.reportedAt; });
+  var done = mine.filter(function (w) { return w.source === 'fault' && w.status === 'COMPLETED'; });
+  h += '<div class="rf-sec">Open faults · ' + faults.length + '</div>';
+  h += faults.length ? '<div class="card" style="padding:4px 12px">' + faults.map(function (w) { var e = S.get('equipment', w.equipmentId);
+    return '<button class="jobrow" data-go="job" data-wo="' + w.id + '"><span class="ri">' + (ICON[e.typeCode] || '⚡') + '</span><span class="rb"><span class="rt">' + w.id + ' · ' + esc(e.tag) + '</span><br><span class="rs">' + esc(w.problemTags.join(', ')) + ' · reported ' + U.rel(w.reportedAt) + (w.urgency === 'Urgent' ? ' · <b style="color:var(--red-ink)">Urgent</b>' : '') + '</span></span>' + U.badge(w.status, R.customerLabel(w)) + '</button>'; }).join('') + '</div>'
+    : '<div class="card muted">No open faults with ' + CO[JB.co].name + '.</div>';
+  if (done.length) h += '<div class="rf-sec">Waiting for you to confirm · ' + done.length + '</div><div class="card" style="padding:4px 12px">' + done.map(function (w) { var e = S.get('equipment', w.equipmentId);
+    return '<button class="jobrow" data-go="job" data-wo="' + w.id + '"><span class="ri" style="background:var(--green-bg)">✓</span><span class="rb"><span class="rt">' + w.id + ' · ' + esc(e.tag) + '</span><br><span class="rs">Report ' + (w.serviceReport ? w.serviceReport.id : '') + '</span></span>' + U.badge(w.status, R.customerLabel(w)) + '</button>'; }).join('') + '</div>';
+  var pms = mine.filter(isUpcoming).sort(function (a, b) { return a.scheduledFor - b.scheduledFor; });
+  h += '<div class="rf-sec">Upcoming maintenance · ' + pms.length + ' <span>(next 3 months)</span></div>';
+  var month = '';
+  h += pms.length ? pms.map(function (w) {
+    var e = S.get('equipment', w.equipmentId), d = new Date(w.scheduledFor), m = d.toLocaleDateString('en-SG', { month: 'long', year: 'numeric' }), head = m !== month ? '<div class="monthhead">' + m + '</div>' : '';
+    month = m; var req = w.flags.filter(function (f) { return f.type === 'rescheduleRequest'; })[0], team = S.get('teams', w.assignments.slice(-1)[0].teamId, { company: w.companyId });
+    return head + '<div class="pmrow"><span class="date">' + d.getDate() + '<small>' + d.toLocaleDateString('en-SG', { weekday: 'short' }) + '</small></span><span class="rb" data-go="job" data-wo="' + w.id + '" role="button" tabindex="0"><span class="rt">' + esc(e.tag) + '</span><br><span class="rs">' + esc(e.typeName) + ' · ' + esc(S.get('sites', w.siteId).code) + ' ' + esc(e.location) + '<br>' + U.time(w.scheduledFor) + ' · ' + esc(team ? team.name : '') + (R.isOverdue(w) ? ' · <b style="color:var(--red-ink)">overdue</b>' : '') + '</span></span>' +
+      (req ? '<span class="badge amber" title="Waiting for the service company to confirm">New date asked: ' + new Date(req.date).toLocaleDateString('en-SG', { day: '2-digit', month: 'short' }) + '</span>' : '<button class="btn sm secondary" data-job="reschedule" data-wo="' + w.id + '">New date</button>') + '</div>';
+  }).join('') : '<div class="card muted">No maintenance visits planned in the next 3 months.</div>';
+  h += '<div class="muted" style="text-align:center;margin:14px 0 6px">Past jobs are kept in each unit’s history — open a unit in My equipment.</div>';
+  return h;
+};
+/* ---------- step 2.15: Reports (J T: by company, Service / Maintenance filters, print / save as PDF) ---------- */
+var RP = { co: null, kind: '', q: '' };
+function myReports() { return S.listForCustomer('workOrders', me.userId).filter(function (w) { return w.serviceReport; }).sort(function (a, b) { return b.serviceReport.at - a.serviceReport.at; }); }
+function repKind(w) { return w.serviceReport.kind === 'maintenance' || /^MR-/.test(w.serviceReport.id) ? 'maintenance' : 'service'; }
+SCREENS.reports = function (co) {
+  var u = S.get('customerUsers', me.userId);
+  if (u.status !== 'verified') return SCREENS.home();
+  var links = u.links; RP.co = links.some(function (l) { return l.companyId === co; }) ? co : (RP.co || links[0].companyId);
+  var all = myReports();
+  var h = '<div class="appbar"><div><div class="ttl">Reports</div><div class="sub">' + all.length + ' service &amp; maintenance reports</div></div></div>';
+  h += '<div class="tabs" role="tablist">' + links.map(function (l) { return '<button role="tab" data-rtab="' + l.companyId + '" aria-pressed="' + (l.companyId === RP.co) + '">' + CO[l.companyId].name.split(' ')[0] + ' · ' + all.filter(function (w) { return w.companyId === l.companyId; }).length + '</button>'; }).join('') + '</div>';
+  h += '<div class="filters"><input id="rpQ" type="search" placeholder="Search report no., job or unit" value="' + esc(RP.q) + '" aria-label="Search reports"></div>';
+  h += '<div class="chips">' + [['', 'All'], ['service', 'Service'], ['maintenance', 'Maintenance']].map(function (k) { return '<button class="chip" data-rkind="' + k[0] + '" aria-pressed="' + (RP.kind === k[0]) + '">' + k[1] + '</button>'; }).join('') + '</div>';
+  return h + '<div id="rpList"></div>';
+};
+function drawReports() {
+  var box = document.getElementById('rpList'); if (!box) return;
+  var q = RP.q.trim().toLowerCase();
+  var rows = myReports().filter(function (w) { var e = S.get('equipment', w.equipmentId);
+    return w.companyId === RP.co && (!RP.kind || repKind(w) === RP.kind) && (!q || (w.serviceReport.id + ' ' + w.id + ' ' + e.tag + ' ' + e.typeName).toLowerCase().indexOf(q) > -1); });
+  box.innerHTML = '<div class="muted" style="margin:2px 2px 6px">' + rows.length + ' report' + (rows.length === 1 ? '' : 's') + '</div>' + (rows.length ? '<div class="card" style="padding:4px 12px">' + rows.map(function (w) {
+    var e = S.get('equipment', w.equipmentId), m = repKind(w) === 'maintenance', r = w.serviceReport;
+    return '<button class="jobrow" data-go="reportview" data-wo="' + w.id + '"><span class="ri" style="background:' + (m ? '#f0fdf4' : 'var(--teal-bg)') + '">' + (m ? '🔧' : '🧾') + '</span><span class="rb"><span class="rt">' + r.id + ' · ' + esc(e.tag) + '</span><br><span class="rs">' + U.date(r.at) + ' · ' + (m ? 'Maintenance report' : 'Service report') + ' · ' + w.id + '</span></span><span class="badge ' + (r.signedBy || w.status === 'CLOSED' ? 'green' : 'amber') + '">' + (w.status === 'CLOSED' ? 'Closed' : 'To confirm') + '</span></button>';
+  }).join('') + '</div>' : '<div class="card muted" style="text-align:center">No reports' + (RP.kind ? ' of this type' : '') + ' yet.</div>');
+}
+SCREENS.reportview = function (id) {
+  var w = myJob(id), back = '<button class="back" data-go="reports"' + (w ? ' data-co="' + w.companyId + '"' : '') + ' aria-label="Back">‹</button>';
+  if (!w || !w.serviceReport) return '<div class="appbar noprint"><div style="display:flex;gap:10px;align-items:center">' + back + '<div class="ttl">Report</div></div></div><div class="card muted">This report isn’t available to you.</div>';
+  var r = w.serviceReport, m = repKind(w) === 'maintenance', e = S.get('equipment', w.equipmentId), site = S.get('sites', w.siteId), cust = S.get('customers', w.customerId);
+  var snd = N.SENDER[w.companyId], tech = S.get('staff', r.technicianId), team = tech && tech.teamId ? S.get('teams', tech.teamId, { company: w.companyId }) : null;
+  var kv = function (rows) { return rows.map(function (x) { return '<div class="kv"><span class="k">' + x[0] + '</span><span class="v">' + esc(x[1]) + '</span></div>'; }).join(''); };
+  var h = '<div class="appbar noprint"><div style="display:flex;gap:10px;align-items:center">' + back + '<div><div class="ttl">' + (m ? 'Maintenance report' : 'Service report') + '</div><div class="sub">' + r.id + '</div></div></div></div>';
+  h += '<div class="actrow noprint"><button class="btn block" data-print="1">🖨 Print / Save as PDF</button></div>';
+  h += '<article class="repdoc" id="repDoc" style="padding:14px;background:#fff">' + FSM.report.html(w, { office: false }) + '</article>';   // 3.15: Thrust SR02 layout (js/report.js)
+  setTimeout(function () { FSM.report.loadImages(); }, 0);
+  h += '<div class="actrow noprint"><button class="btn secondary block" data-go="job" data-wo="' + w.id + '">View job ' + w.id + '</button></div>';
+  return h;
+};
+/* ---------- step 2.16: Notifications + Profile (J T: profile view-only; email for key moments only, no settings) ---------- */
+var NICON = { received: '📥', approvalNeeded: '🛡️', declined: '✋', assigned: '👥', acknowledged: '✅', enRoute: '🚐', onSite: '📍', awaitingParts: '📦', completed: '🧾', cancelled: '✖', merged: '⧉',
+  escalated: '🔁', urgency: '⚑', disputeResolved: '💬', pmReminder: '📅', pmUpdate: '🔧', pmReschedule: '📅' };
+SCREENS.notifications = function () {
+  var list = N.inbox(me), unread = list.filter(function (n) { return n.unread; }).length;
+  var h = '<div class="appbar"><div style="display:flex;gap:10px;align-items:center"><button class="back" data-go="home" aria-label="Back">‹</button><div><div class="ttl">Notifications</div><div class="sub">' + (unread ? unread + ' unread' : 'All read') + '</div></div></div>' +
+    (unread ? '<button class="btn sm secondary" data-nall="1">Mark all as read</button>' : '') + '</div>';
+  h += list.length ? '<div class="card" style="padding:2px 12px">' + list.slice(0, 100).map(function (n) {
+    var c0 = CO[n.companyId] || { colour: '#64748b', name: '' };
+    return '<button class="nrow' + (n.unread ? ' unread' : '') + '" data-nid="' + n.id + '" data-nco="' + n.companyId + '"' + (n.woId ? ' data-nwo="' + n.woId + '"' : '') + '><span class="ri">' + (NICON[n.type] || '🔔') + '</span><span class="rb">' + esc(n.text) +
+      '<div class="rs"><span class="codot" style="background:' + c0.colour + '"></span>' + esc(c0.name) + ' · ' + U.rel(n.at) + '</div></span>' + (n.unread ? '<span class="dot" aria-label="unread"></span>' : '') + '</button>';
+  }).join('') + '</div>' : '<div class="card muted" style="text-align:center">No notifications yet.</div>';
+  h += '<div class="muted" style="text-align:center;margin:10px 0">You also get an email for key moments: fault received, approval needed or declined, team confirmed, technician on site, job completed or cancelled.</div>';
+  return h;
+};
+SCREENS.profile = function () {
+  var u = S.get('customerUsers', me.userId), unread = N.unreadCount(me);
+  var kv = function (k, v) { return '<div class="kv"><span class="k">' + k + '</span><span class="v">' + esc(v) + '</span></div>'; };
+  var h = '<div class="appbar"><div><div class="ttl">Profile</div><div class="sub">Your account</div></div></div>';
+  h += '<div class="card prof"><span class="ava3">' + esc(u.name.split(' ').map(function (x) { return x[0]; }).join('')) + '</span><div style="font-size:16px;font-weight:800">' + esc(u.name) + '</div><div class="muted">' + esc(u.title || '') + '</div>' +
+    '<div style="margin-top:8px">' + (u.status === 'verified' ? '<span class="badge teal">Verified customer</span>' : '<span class="badge amber">Being verified</span>') + '</div></div>';
+  h += '<div class="card"><div class="h3">Contact details</div>' + kv('Email', u.email) + kv('Mobile', u.phone || '—') + '</div>';
+  if (u.links.length) h += '<div class="card"><div class="h3">Your service providers</div>' + u.links.map(function (l) {
+    var cust = S.get('customers', l.customerId);
+    return '<div style="margin:8px 0 4px"><span class="codot" style="background:' + CO[l.companyId].colour + '"></span><b style="font-size:13px">' + CO[l.companyId].name + '</b></div>' + kv('Account', cust ? cust.name : '—') + kv('Sites', l.siteIds.map(function (sid) { return S.get('sites', sid).name; }).join(', '));
+  }).join('') + '</div>';
+  h += '<div class="card" style="padding:4px 12px"><button class="jobrow" data-go="notifications"><span class="ri">🔔</span><span class="rb"><span class="rt">Notifications</span><br><span class="rs">' + (unread ? unread + ' unread' : 'All read') + ' · emails for key moments only</span></span><span class="chev">›</span></button></div>';
+  h += '<div class="muted" style="text-align:center;margin:6px 0 12px">To change your details or password, please contact your service provider.</div>';
+  h += '<button class="btn secondary block" id="out">Sign out</button>';
+  return h;
+};
+var SOON = {};
+function soon(key) {
+  var s = SOON[key];
+  return '<div class="appbar"><div style="display:flex;gap:10px;align-items:center"><button class="back" data-go="home" aria-label="Back">‹</button><div class="ttl">' + s[1] + '</div></div></div>' +
+    '<div class="card soon"><div class="big">' + s[0] + '</div><b>' + s[1] + '</b><p class="muted">Built in tracker step ' + s[2] + '.</p>' +
+    (key === 'profile' ? '<button class="btn secondary" id="out">Sign out</button>' : '') + '</div>';
+}
+
+/* ---------- routing + live refresh ---------- */
+var current = 'home';
+function render() {
+  var parts = location.hash.replace('#', '').split('/'), key = parts[0] || 'home', param = decodeURIComponent(parts.slice(1).join('/'));
+  current = SCREENS[key] || SOON[key] ? key : 'home';
+  var scr = document.getElementById('scr'), keep = scr.scrollTop;
+  scr.innerHTML = SCREENS[current] ? SCREENS[current](param) : soon(current);
+  if (current === 'equipment') drawEqList();
+  if (current === 'report') drawThumbs();
+  if (current === 'job' || current === 'reportview') drawJobPhotos();
+  if (current === 'reports') drawReports();
+  if (current === 'home') scr.scrollTop = keep;
+  var tabs = [['home', '🏠', 'Home'], ['equipment', '📦', 'Equipment'], ['reports', '🧾', 'Reports'], ['profile', '👤', 'More']];
+  document.getElementById('tabbar').innerHTML = tabs.map(function (t) { return '<button data-go="' + t[0] + '"' + (current === t[0] ? ' aria-current="page"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
+  var out = document.getElementById('out'); if (out) out.onclick = function () { FSM.auth.signOut(); location.href = 'index.html'; };
+  U.tickTimers();
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-go]'); if (!b) return;
+  e.stopPropagation();
+  location.hash = b.dataset.go + (b.dataset.wo ? '/' + b.dataset.wo : b.dataset.eq ? '/' + b.dataset.eq : b.dataset.co ? '/' + b.dataset.co : '');
+});
+/* equipment list controls: tabs, site, type chips, search (no navigation) */
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('[data-tab]'); if (t) { EQ.co = t.dataset.tab; EQ.site = ''; EQ.type = ''; location.hash = 'equipment/' + EQ.co; return; }
+  var c = e.target.closest('[data-type]'); if (c) { EQ.type = c.dataset.type; document.querySelectorAll('[data-type]').forEach(function (x) { x.setAttribute('aria-pressed', x === c); }); drawEqList(); }
+});
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('[data-rtab]'); if (t) { RP.co = t.dataset.rtab; location.hash = 'reports/' + RP.co; return; }
+  var k = e.target.closest('[data-rkind]'); if (k) { RP.kind = k.dataset.rkind; document.querySelectorAll('[data-rkind]').forEach(function (x) { x.setAttribute('aria-pressed', x === k); }); drawReports(); return; }
+  if (e.target.closest('[data-print]')) window.print();                                                  // J T: print / save as PDF (browser print dialog → "Save as PDF")
+});
+document.addEventListener('click', function (e) {
+  if (e.target.closest('[data-nall]')) { N.markRead(me); render(); return; }
+  var n = e.target.closest('[data-nid]'); if (!n) return;
+  N.markRead(me, n.dataset.nid);
+  if (n.dataset.nwo && myJob(n.dataset.nwo)) location.hash = 'job/' + n.dataset.nwo; else render();
+});
+document.addEventListener('input', function (e) { if (e.target.id === 'rpQ') { RP.q = e.target.value; drawReports(); } });
+document.addEventListener('click', function (e) { var t = e.target.closest('[data-jtab]'); if (t) { JB.co = t.dataset.jtab; location.hash = 'jobs/' + JB.co; } });
+document.addEventListener('change', function (e) { if (e.target.id === 'eqSite') { EQ.site = e.target.value; drawEqList(); } });
+document.addEventListener('input', function (e) { if (e.target.id === 'eqQ') { EQ.q = e.target.value; drawEqList(); } });
+document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('eqrow')) e.target.click(); });
+window.addEventListener('hashchange', function () { render(); document.getElementById('scr').scrollTop = 0; });
+
+FSM.ui.boot().then(function () {
+  me = FSM.auth.require(['customer']); if (!me) return;
+  render();
+  S.onChange(function () { if (['home', 'equipment', 'unit', 'contracts', 'contract', 'job', 'jobs', 'reports', 'reportview', 'notifications', 'profile'].indexOf(current) > -1 && !(document.activeElement && (document.activeElement.id === 'eqQ' || document.activeElement.id === 'rpQ'))) render(); });                                         // live: another tab changed something
+  setInterval(function () { if (current === 'home') render(); }, 30000);                                // "reported 5 min ago" stays fresh
+});
+</script>
+</body>
+</html>

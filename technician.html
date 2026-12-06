@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!-- 3.9 (J T 261123): installs on the phone as its own home-screen app -->
+<link rel="manifest" href="technician.webmanifest">
+<link rel="apple-touch-icon" href="icons/technician-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FSM Technician">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0F172A">
+<title>FSM Technician App</title>
+<link rel="stylesheet" href="css/tokens.css?v=261206-1602">
+<style>
+  /* Phone layout — same shell as the customer app; design from the approved mock-up (step 1.5) */
+  html, body { height: 100%; }
+  body { background: #0f172a; display: flex; flex-direction: column; }
+  .app { flex: 1; min-height: 0; width: 100%; max-width: var(--phone-max); margin: 0 auto; background: var(--bg); display: flex; flex-direction: column; position: relative; }
+  .scr { flex: 1; overflow-y: auto; padding: 14px 16px 24px; -webkit-overflow-scrolling: touch; }
+  .appbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0 12px; }
+  .appbar { flex-wrap: wrap; row-gap: 6px; } .appbar > div:first-child { flex: 1 1 200px; min-width: 0; } .appbar > div:first-child > div { min-width: 0; }   /* 3.2: on small phones a status badge drops below instead of squeezing the title */
+  .appbar .ttl { font-size: var(--fs-xl); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .appbar .sub { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+  .icons { display: flex; gap: 8px; align-items: center; }
+  .iconbtn { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--fill); font-size: 16px; cursor: pointer; }
+  .iconbtn .n { position: absolute; top: -3px; right: -3px; background: var(--fault); color: #fff; font: 800 10px var(--font); border-radius: 999px; padding: 1px 5px; }
+  .ava { width: 36px; height: 36px; border-radius: 50%; background: var(--acc); color: #fff; font-weight: 800; font-size: 13px; display: flex; align-items: center; justify-content: center; border: 0; cursor: pointer; }
+  .back { width: 34px; height: 34px; border-radius: 10px; background: var(--fill); border: 0; font-size: 18px; font-weight: 700; color: var(--ink-2); cursor: pointer; flex: none; }
+  .hero { border-radius: var(--r-lg); padding: 12px 14px; color: #fff; background: linear-gradient(135deg, #0ea5a4, #0b7f7e); margin-bottom: 4px; }
+  .hero .k { font-size: 12px; opacity: .9; }
+  .sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .sum div { background: rgba(255,255,255,.16); border-radius: 10px; padding: 8px 4px; text-align: center; font-size: 10.5px; }
+  .sum b { display: block; font-size: 20px; }
+  .seg { margin: 10px 0 2px; }
+  .sec { font-size: 12px; font-weight: 800; color: var(--ink); margin: 16px 2px 6px; display: flex; justify-content: space-between; }
+  .sec span { color: var(--muted); font-weight: 700; }
+  .sec.red { color: var(--red-ink); }
+  .job { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 12px; margin-bottom: 8px; box-shadow: var(--shadow-1); cursor: pointer; }
+  .job.urgent { background: var(--red-bg); border-color: #fca5a5; }                    /* display rule 4: Urgent card red as a whole */
+  .job.urgent .l2 { color: var(--red-ink); }
+  .job.pm { border-left: 3px solid #16a34a; }
+  .job .l1 { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; }
+  .job .l2 { font-size: 12.5px; color: var(--ink-2); margin-top: 3px; }
+  .job .l3 { font-size: 11.5px; color: var(--muted); margin-top: 4px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .job .l3 .woid { color: var(--ink-2); }
+  .job .acts { display: flex; gap: 6px; margin-top: 10px; }
+  .job .acts .btn { flex: 1; min-height: 38px; }
+  .job .acts .ib { flex: none; width: 42px; padding: 0; }
+  .urg { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px; }
+  .urg.Urgent { background: var(--fault); color: #fff; } .urg.Normal { background: var(--fill); color: var(--grey-ink); } .urg.Minor { background: var(--surface-2); color: var(--faint); border: 1px solid var(--line); }
+  .dayh { font-size: 11px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: var(--muted); margin: 14px 2px 6px; }
+  .empty { text-align: center; color: var(--muted); font-size: 12.5px; padding: 18px; background: var(--surface); border-radius: var(--r-lg); border: 1px dashed var(--line-2); }
+  .muted { color: var(--muted); font-size: 12px; }
+  .soonbox { text-align: center; padding: 28px 16px; }
+  .tabbar { height: 62px; flex: none; background: var(--surface); border-top: 1px solid var(--line); display: flex; padding-bottom: env(safe-area-inset-bottom); }
+  .tabbar button { flex: 1; border: 0; background: none; font: 700 10.5px var(--font); color: var(--faint); cursor: pointer; position: relative; }
+  .tabbar button .ic { display: block; font-size: 19px; margin-bottom: 2px; }
+  .tabbar button[aria-current="page"] { color: var(--acc); }
+  .tabbar button .n { position: absolute; top: 6px; left: 55%; background: var(--fault); color: #fff; font: 800 10px var(--font); border-radius: 999px; padding: 1px 5px; }
+  .demo-toggle { bottom: 76px; }
+  /* 2.27 job screen */
+  .jclk { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .jclk > div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 10px; }
+  .jclk .t { font-size: 10.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 5px; } .jclk .s { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .note { font-size: 12.5px; border-radius: 10px; padding: 9px 11px; margin-bottom: 10px; }
+  .note.amber { background: var(--amber-bg); color: var(--amber-ink); } .note.red { background: var(--red-bg); color: var(--red-ink); } .note.grey { background: var(--fill); color: var(--ink-2); } .note.teal { background: var(--teal-bg); color: var(--teal-ink); }
+  .card { margin-bottom: 10px; } .ch { font-size: 13px; margin: 0 0 8px; }
+  .acts2 { display: flex; gap: 8px; margin-top: 10px; } .acts2 .btn { flex: 1; }
+  .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; } .thumbs img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; background: var(--fill); }
+  .upd { border-top: 1px solid var(--line); padding: 9px 0 2px; margin-top: 8px; }
+  .upmeta { display: grid; gap: 4px; background: var(--fill); border-radius: 10px; padding: 9px 11px; margin: 4px 0 8px; font-size: 12.5px; color: var(--ink); }
+  .upmeta div { display: flex; gap: 8px; } .upmeta span { width: 74px; flex: none; color: var(--muted); }
+  /* 2.28 report */
+  .qp { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; } .qp .chip { min-height: 30px; font-size: 11.5px; }
+  .rrow { display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px; } .rrow .inp { margin-bottom: 6px; }
+  .th { position: relative; } .th button { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--fault); color: #fff; font-weight: 800; cursor: pointer; }
+  .pick { position: relative; cursor: pointer; } .pick input { position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; accent-color: var(--acc); } .pick img { opacity: .55; } .pick.on img { opacity: 1; outline: 3px solid var(--acc); }
+  .sig { position: relative; border: 1.5px dashed var(--line-2); border-radius: var(--r-md); background: #fff; height: 150px; touch-action: none; }
+  .sig canvas { width: 100%; height: 100%; display: block; border-radius: var(--r-md); } .sig .ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--faint); font-size: 12px; pointer-events: none; } .sig .ph[hidden] { display: none; }
+  .stick { position: sticky; bottom: 0; background: linear-gradient(transparent, var(--bg) 18%); padding: 14px 0 4px; display: grid; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="proto-banner">Prototype · Technician App · fictional sample data</div>
+<div class="app" id="app">
+  <div class="scr" id="scr"></div>
+  <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
+</div>
+<script src="js/store.js?v=261206-1602"></script>
+<script src="js/rules.js?v=261206-1602"></script>
+<script src="js/report.js?v=261206-1602"></script>
+<script src="js/notify.js?v=261206-1602"></script>
+<script src="js/auth.js?v=261206-1602"></script>
+<script src="js/ui.js?v=261206-1602"></script>
+<script>
+/* =====================================================================
+   Technician app — 2.26 My Jobs (J T 261015): Today / Upcoming tabs, Acknowledge with
+   countdown, today's maintenance visits, tap to call, address → Maps.
+   Own team's jobs only (BR-7.6); no hand-back (BR-7.7) — the technician phones the dispatcher.
+   Job detail + status buttons come in 2.27, the report + signature in 2.28.
+   ===================================================================== */
+var S = FSM.store, R = FSM.rules, U = FSM.ui, N = FSM.notify, A = FSM.auth, esc = U.esc, me = null, staff = null, team = null;
+var CO = { THR: 'Thrust Enterprise', BTK: 'BTK Professional' };
+var LIVE_ST = ['ACKNOWLEDGED', 'EN_ROUTE', 'ON_SITE', 'IN_PROGRESS', 'AWAITING_PARTS'], URANK = { Urgent: 0, Normal: 1, Minor: 2 };
+var STEP_ORDER = { AWAITING_PARTS: 0, IN_PROGRESS: 1, ON_SITE: 2, EN_ROUTE: 3, ACKNOWLEDGED: 4 };
+var SCREENS = {}, current = 'today';
+
+function curA(w) { return w.assignments[w.assignments.length - 1] || null; }
+function isPM(w) { return w.source === 'scheduled'; }
+function now() { return FSM.clock.now(); }
+function dayStart(ms) { var d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); }
+/** BR-7.6: only jobs whose current assignment is my team. */
+function myJobs() { return S.list('workOrders', { company: me.company, where: function (w) { var a = curA(w); return a && a.teamId === team.id; } }); }
+function phoneOf(w) {                                                  // site contact (BR-19.2) → else the reporter → else none
+  if (w.siteContact) return { name: w.siteContact.name, phone: w.siteContact.phone };
+  if (w.caller) return { name: w.caller.name, phone: w.caller.phone };                    // 3.26: phone / WhatsApp caller
+  var u = w.reportedBy && S.get('customerUsers', w.reportedBy); return u && u.phone ? { name: u.name, phone: u.phone } : null;
+}
+function dispatcher() { return S.list('staff', { where: function (s) { return s.role === 'dispatcher' && s.companies.indexOf(me.company) > -1; } })[0]; }
+function telHref(p) { return 'tel:' + String(p).replace(/[^\d+]/g, ''); }
+function mapHref(site) { return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(site.name + ', ' + (site.address || 'Singapore')); }
+
+function groups() {
+  var all = myJobs(), t1 = dayStart(now()) + 86400000;
+  return {
+    ack: all.filter(function (w) { return R.ackDue(w) != null; }).sort(function (a, b) { return R.ackDue(a) - R.ackDue(b); }),
+    active: all.filter(function (w) { return !isPM(w) && LIVE_ST.indexOf(w.status) > -1; }).sort(function (a, b) { return (URANK[a.urgency] - URANK[b.urgency]) || (STEP_ORDER[a.status] - STEP_ORDER[b.status]) || (a.reportedAt - b.reportedAt); }),
+    pmToday: all.filter(function (w) { return isPM(w) && R.PM_OPEN.indexOf(w.status) > -1 && w.scheduledFor < t1; }).sort(function (a, b) { return a.scheduledFor - b.scheduledFor; }),   // today's, started or overdue visits
+    upcoming: all.filter(function (w) { return isPM(w) && w.status === 'SCHEDULED' && w.scheduledFor >= t1; }).sort(function (a, b) { return a.scheduledFor - b.scheduledFor; }),
+    done: all.filter(function (w) { var c = w.events.filter(function (e) { return e.to === 'COMPLETED'; }).pop(); return c && c.at > now() - 7 * 86400000; }).sort(function (a, b) { return b.reportedAt - a.reportedAt; })
+  };
+}
+
+/* display rules (project CLAUDE.md): bold type → location → WO number; Urgent card red as a whole */
+function jobCard(w, kind) {
+  var e = S.get('equipment', w.equipmentId), site = S.get('sites', w.siteId), ad = R.ackDue(w), a = curA(w), c = phoneOf(w);
+  var right = ad != null ? U.timer(ad, ad - a.assignedAt) : isPM(w) && w.status === 'SCHEDULED' ? '<span class="badge green">📅 ' + U.time(w.scheduledFor) + '</span>' : U.badge(w.status);
+  var h = '<div class="job' + (!isPM(w) && w.urgency === 'Urgent' ? ' urgent' : '') + (isPM(w) ? ' pm' : '') + '" data-go="job" data-wo="' + w.id + '">' +
+    '<div class="l1"><span>' + esc(e.typeName) + '</span>' + right + '</div>' +
+    '<div class="l2">' + esc(site.name) + ' · ' + esc(e.location) + '</div>' +
+    '<div class="l3"><b class="woid">' + w.id + '</b>' + (isPM(w) ? '<span class="badge green">Maintenance' + (kind === 'upcoming' || w.status === 'SCHEDULED' ? '' : '') + '</span>' : '<span class="urg ' + w.urgency + '">' + w.urgency + '</span>') +
+      (isPM(w) && R.isOverdue(w) ? '<span class="badge red">Overdue</span>' : '') + (!isPM(w) ? '<span>' + esc(w.problemTags.join(', ')) + '</span>' : '') + '</div>';
+  if (kind !== 'done') {
+    h += '<div class="acts">' + (ad != null ? (isLead() ? '<button class="btn" data-act="ack" data-w="' + w.id + '">✓ Acknowledge</button>' : '<span class="muted" style="font-size:12px;align-self:center">' + esc(leadName()) + ' (leader) acknowledges</span>') : '') +
+      (c ? '<a class="btn secondary ib" href="' + telHref(c.phone) + '" data-stop title="Call ' + esc(c.name) + '" aria-label="Call ' + esc(c.name) + '">📞</a>' : '') +
+      '<a class="btn secondary ib" href="' + mapHref(site) + '" target="_blank" rel="noopener" data-stop title="Open in Maps" aria-label="Open ' + esc(site.name) + ' in Maps">🗺</a></div>';
+  }
+  return h + '</div>';
+}
+
+SCREENS.today = function () {
+  var g = groups(), first = esc(me.name.split(' ')[0]), un = N.unreadCount(me);
+  var h = '<div class="appbar"><div><div class="ttl">Hi ' + first + ' 👋</div><div class="sub">' + esc(team.name) + (isLead() ? ' · leader' : '') + ' · ' + esc(CO[me.company]) + '</div></div>' +
+    '<div class="icons"><button class="iconbtn" data-go="me" aria-label="Notifications">🔔' + (un ? '<span class="n">' + un + '</span>' : '') + '</button><button class="ava" data-go="me" aria-label="Me">' + esc(me.name.split(' ').map(function (x) { return x[0]; }).join('')) + '</button></div></div>';
+  h += '<div class="hero"><div class="k">' + new Date(now()).toLocaleDateString('en-SG', { weekday: 'long', day: '2-digit', month: 'short' }) + '</div><div class="sum"><div><b>' + g.ack.length + '</b>to acknowledge</div><div><b>' + g.active.length + '</b>active faults</div><div><b>' + g.pmToday.length + '</b>visits today</div></div></div>';
+  h += tabsHtml('today');
+  h += '<div class="sec red">Acknowledge now <span>' + g.ack.length + '</span></div>' + (g.ack.map(function (w) { return jobCard(w, 'ack'); }).join('') || '<div class="empty">No new jobs waiting</div>');
+  h += '<div class="sec">Active faults <span>' + g.active.length + '</span></div>' + (g.active.map(function (w) { return jobCard(w, 'active'); }).join('') || '<div class="empty">No active faults</div>');
+  h += '<div class="sec">Maintenance visits today <span>' + g.pmToday.length + '</span></div>' + (g.pmToday.map(function (w) { return jobCard(w, 'pm'); }).join('') || '<div class="empty">No maintenance visits today</div>');
+  if (g.done.length) h += '<div class="sec">Completed — last 7 days <span>' + g.done.length + '</span></div>' + g.done.map(function (w) { return jobCard(w, 'done'); }).join('');
+  return h;
+};
+SCREENS.upcoming = function () {
+  var g = groups(), h = '<div class="appbar"><div><div class="ttl">Upcoming</div><div class="sub">Planned maintenance visits for ' + esc(team.name) + '</div></div></div>' + tabsHtml('upcoming'), day = null;
+  if (!g.upcoming.length) return h + '<div class="empty" style="margin-top:12px">No upcoming visits</div>';
+  g.upcoming.forEach(function (w) {
+    var d = new Date(w.scheduledFor).toLocaleDateString('en-SG', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+    if (d !== day) { h += '<div class="dayh">' + d + '</div>'; day = d; }
+    h += jobCard(w, 'upcoming');
+  });
+  return h + '<p class="muted" style="text-align:center;margin-top:12px">Visits can be moved by the dispatcher only.</p>';
+};
+function tabsHtml(on) { return '<div class="seg" role="tablist"><button data-go="today" aria-pressed="' + (on === 'today') + '">Today</button><button data-go="upcoming" aria-pressed="' + (on === 'upcoming') + '">Upcoming · ' + groups().upcoming.length + '</button></div>'; }
+/* =====================================================================
+   2.27 Job detail + status buttons — J T 261015: En route can't be skipped (BR-7.1);
+   every status tap is confirmed; technician updates (note + photos, staff only) for
+   the office and the next shift (BR-19.5); maintenance visits can raise a linked fault.
+   ===================================================================== */
+var NEXT = {                                                         // [status to, button label, confirm question, customer told]
+  ACKNOWLEDGED: ['EN_ROUTE', '🚐 On my way', 'Mark as en route?', 'The customer is told the technician is on the way.'],
+  SCHEDULED: ['EN_ROUTE', '🚐 On my way', 'Mark as en route?', 'The customer is told the technician is on the way.'],
+  EN_ROUTE: ['ON_SITE', '📍 Arrived on site', 'Mark as on site?', 'The arrival time is recorded and the customer is told.'],
+  ON_SITE: ['IN_PROGRESS', '🔧 Start work', 'Start work?', ''],
+  AWAITING_PARTS: ['IN_PROGRESS', '🔧 Parts here — resume work', 'Resume work?', '']
+};
+function myJob(id) { var w = id && S.get('workOrders', id, { company: me.company }), a = w && curA(w); return w && a && a.teamId === team.id ? w : null; }   // BR-7.6
+function backFor(w) { return w && isPM(w) && w.status === 'SCHEDULED' && w.scheduledFor >= dayStart(now()) + 86400000 ? 'upcoming' : 'today'; }
+function photoRow(list, size) { return list && list.length ? '<div class="thumbs">' + list.map(function (p) { return '<img alt="' + esc(p.name) + '" data-fid="' + esc(p.id) + '"' + (size ? ' style="width:' + size + 'px;height:' + size + 'px"' : '') + '>'; }).join('') + '</div>' : ''; }
+SCREENS.job = function (id) {
+  var w = myJob(id), back = '<button class="back" data-go="' + backFor(w) + '" aria-label="Back">‹</button>';
+  if (!w) return '<div class="appbar"><div style="display:flex;gap:10px;align-items:center">' + back + '<div class="ttl">Job</div></div></div><div class="card muted">This job isn’t assigned to your team.</div>';
+  var e = S.get('equipment', w.equipmentId), site = S.get('sites', w.siteId), c = phoneOf(w), pm = isPM(w), a = curA(w), ad = R.ackDue(w);
+  var ct = e.contractId && S.get('contracts', e.contractId, { company: me.company });
+  var h = '<div class="appbar"><div style="display:flex;gap:10px;align-items:center;min-width:0">' + back + '<div style="min-width:0"><div class="ttl" style="font-size:var(--fs-lg)">' + esc(e.typeName) + '</div><div class="sub">' + esc(site.name) + ' · ' + esc(e.location) + '</div><div class="sub"><b>' + w.id + '</b> · ' + esc(e.tag) + '</div></div></div>' + U.badge(w.status) + '</div>';
+  if (!pm && w.urgency === 'Urgent') h += '<div class="note red">⚡ <b>Urgent</b>' + (w.urgentReason ? ' — ' + esc(w.urgentReason) : '') + '</div>';
+  if (w.status === 'AWAITING_PARTS') { var pe = w.events.filter(function (x) { return x.to === 'AWAITING_PARTS' && !x.kind; }).pop(); h += '<div class="note amber">📦 Waiting for: ' + esc(pe ? pe.note : '') + '</div>'; }
+  if (pm && R.isOverdue(w)) h += '<div class="note red">⏰ Visit overdue — not done on the planned day.</div>';
+  var fp = w.flags.filter(function (f) { return f.type === 'fromPM'; })[0]; if (fp) h += '<div class="note grey">🔗 Raised during maintenance visit ' + esc(fp.woId) + '</div>';
+  w.flags.filter(function (f) { return f.type === 'linkedFault'; }).forEach(function (f) { h += '<div class="note grey">🔗 Fault raised from this visit: <a href="#job/' + esc(f.woId) + '">' + esc(f.woId) + '</a></div>'; });
+  // clocks
+  var c1, c2;
+  if (pm) { c1 = ['Planned visit', '<b>' + U.dateTime(w.scheduledFor) + '</b>']; c2 = ['On site', R.onSiteAt(w) != null ? '<span class="badge green">' + U.time(R.onSiteAt(w)) + '</span>' : '<span class="badge grey">Not yet</span>']; }
+  else {
+    c1 = ['Acknowledge', ad != null ? U.timer(ad, ad - a.assignedAt) : a.ackAt != null ? '<span class="badge green">✓ ' + U.time(a.ackAt) + '</span>' : '<span class="badge grey">—</span>'];
+    var os = R.onSiteAt(w), rd = R.responseDue(w), tg = R.responseTargetHours(w);
+    c2 = ['Be on site by', os != null ? '<span class="badge ' + (os <= rd ? 'green">✓ ' : 'red">Late · ') + U.time(os) + '</span>' : U.timer(rd, tg * 3600000) + '<div class="s">' + U.dateTime(rd) + '</div>'];
+  }
+  h += '<div class="jclk"><div><div class="t">' + c1[0] + '</div>' + c1[1] + '</div><div><div class="t">' + c2[0] + '</div>' + c2[1] + '</div></div>';
+  // what to fix
+  h += '<div class="card"><h3 class="ch">' + (pm ? 'Maintenance visit' : 'Fault') + '</h3>' + (pm ? '' : '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><span class="urg ' + w.urgency + '">' + w.urgency + '</span>' + w.problemTags.map(function (t) { return '<span class="badge teal">' + esc(t) + '</span>'; }).join('') + '</div>') +
+    '<div style="font-size:13.5px">' + esc(w.description) + '</div>' + photoRow(w.photos) +
+    '<div class="muted" style="margin-top:8px">' + (pm ? 'Planned from the service contract' : 'Reported ' + U.dateTime(w.reportedAt) + ' by ' + esc(w.caller ? w.caller.name + ' (' + w.channel + ')' : (S.get('customerUsers', w.reportedBy) || S.get('staff', w.reportedBy) || {}).name || '—') + ' · preferred visit ' + esc(w.preferredVisit || 'ASAP')) + '</div></div>';
+  // where + who
+  h += '<div class="card"><h3 class="ch">Site &amp; contact</h3><div class="kv"><span class="k">Site</span><span class="v">' + esc(site.name) + '</span></div><div class="kv"><span class="k">Address</span><span class="v">' + esc(site.address || '—') + '</span></div><div class="kv"><span class="k">Unit location</span><span class="v">' + esc(e.location) + '</span></div>' +
+    '<div class="kv"><span class="k">Contact</span><span class="v">' + (c ? esc(c.name) + ' · ' + esc(c.phone) : '—') + '</span></div>' +
+    '<div class="acts2">' + (c ? '<a class="btn secondary" href="' + telHref(c.phone) + '">📞 Call ' + esc(c.name.split(' ')[0]) + '</a>' : '') + '<a class="btn secondary" href="' + mapHref(site) + '" target="_blank" rel="noopener">🗺 Directions</a></div></div>';
+  h += '<div class="card"><h3 class="ch">Unit</h3>' + [['Tag', e.tag], ['Brand · model', e.brand + ' · ' + e.model], ['Serial', e.serial], ['Capacity', e.capacity || '—'], ['Contract', ct ? ct.id + ' · SLA ' + ct.slaHours + ' h · parts ' + (ct.partsIncluded ? 'included' : 'chargeable') : 'No contract — chargeable']]
+    .map(function (r) { return '<div class="kv"><span class="k">' + r[0] + '</span><span class="v">' + esc(r[1]) + '</span></div>'; }).join('') + '</div>';
+  // updates & handover (BR-19.5) — office notes, technician updates, customer updates
+  var ups = w.events.filter(function (x) { return x.kind === 'techUpdate' || x.kind === 'note' || x.kind === 'customerUpdate' || x.kind === 'edit' || x.kind === 'urgency'; }).slice().reverse();
+  h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3 class="ch" style="margin:0">Updates &amp; handover</h3>' + (OPEN_ST(w) ? '<button class="btn sm" data-act="update" data-w="' + w.id + '">＋ Add update</button>' : '') + '</div>' +
+    (ups.map(function (x) {
+      var who = (S.get('staff', x.actor) || S.get('customerUsers', x.actor) || {}).name || x.actor, lbl = { techUpdate: 'Technician', note: 'Office', customerUpdate: 'Customer', edit: 'Office — details changed', urgency: 'Office — urgency' }[x.kind];
+      return '<div class="upd"><div class="muted"><b>' + esc(lbl) + '</b> · ' + esc(who) + ' · ' + U.dateTime(x.at) + '</div><div style="font-size:13px;margin-top:2px">' + esc(x.note) + '</div>' + photoRow(x.photos, 56) + '</div>';
+    }).join('') || '<p class="muted" style="margin:8px 0 0">No updates yet. Add one for the office or the next shift.</p>') + '<p class="muted" style="margin:8px 0 0">Updates are for staff only — the customer doesn’t see them.</p></div>';
+  // next step (sticky)
+  var act = '';
+  if (ad != null) act = isLead() ? '<button class="btn block" data-act="ack" data-w="' + w.id + '">✓ Acknowledge</button>' : '<div class="note">Waiting for ' + esc(leadName()) + ' (today’s leader) to acknowledge.</div>';
+  else if (NEXT[w.status]) act = '<button class="btn block" data-act="step" data-w="' + w.id + '">' + NEXT[w.status][1] + '</button>';
+  else if (w.status === 'IN_PROGRESS') act = '<button class="btn block" data-go="report" data-wo="' + w.id + '">✅ Complete — write the report</button><button class="btn secondary block" data-act="parts" data-w="' + w.id + '">📦 Waiting for parts</button>';
+  if (pm && ['EN_ROUTE', 'ON_SITE', 'IN_PROGRESS', 'AWAITING_PARTS'].indexOf(w.status) > -1) act += '<button class="btn secondary block" data-act="raise" data-w="' + w.id + '">⚠ Raise a fault on this unit</button>';
+  if (['COMPLETED', 'CLOSED'].indexOf(w.status) > -1) act = '<div class="note teal" style="margin:0">✅ Completed' + (w.serviceReport ? ' — report ' + esc(w.serviceReport.id) : '') + '</div>';
+  if (act) h += '<div class="stick">' + act + '</div>';
+  return h;
+};
+function OPEN_ST(w) { return ['COMPLETED', 'CLOSED', 'DECLINED', 'CANCELLED', 'DUPLICATE'].indexOf(w.status) < 0; }
+function drawPhotos() { document.querySelectorAll('#scr img[data-fid], .ui-ov img[data-fid]').forEach(function (img) { if (!img.src) S.files.url(img.dataset.fid).then(function (u) { if (u) img.src = u; }); }); }
+
+/* =====================================================================
+   2.28 Report + sign-off — J T 261015: quick-pick tasks + free text; new photos + tick
+   photos from updates (unticked stay staff-only); signature + name, or name the person
+   present; maintenance readings as optional label/value rows. Signing does NOT close the
+   job — the customer confirms in the app (BR-8.1 v1.13).
+   ===================================================================== */
+var QUICK_TASKS = ['Inspected unit', 'Cleaned unit', 'Cleaned filter / lint compartment', 'Cleared drain', 'Replaced door gasket', 'Replaced belt',   // kitchen + laundry (step 3.14, J T 261125)
+  'Replaced thermostat', 'Replaced heating element', 'Checked gas burner / pilot', 'Checked refrigeration', 'Tightened electrical terminals', 'Reset controller / cleared error', 'Test run 30 min'];
+var RP = null;                                                        // report form state (survives live updates)
+function hhmm(ms) { var d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function fromHHMM(v, ref) { if (!v) return null; var d = new Date(ref), p = v.split(':'); d.setHours(+p[0], +p[1], 0, 0); return d.getTime(); }
+function rpFor(w) {
+  if (!RP || RP.woId !== w.id) {
+    var onAt = R.onSiteAt(w);
+    RP = { woId: w.id, tasks: [], other: '', parts: '', findings: '', pics: [], picked: {}, readings: [{ label: '', value: '' }], mode: 'sign', signName: (phoneOf(w) || {}).name || '', present: '', sig: null, err: '',
+      // 3.15 (J T 261125): Thrust SR02 — units with check-list sheets, time in/out, service by, refs, follow-up (NRIC removed — J T 261206)
+      unitIds: R.unitsOf(w), sheets: {}, open: R.unitsOf(w)[0], techs: (team ? team.memberIds : [me.userId]).slice(), timeIn: onAt ? hhmm(onAt) : '', timeOut: hhmm(FSM.clock.now()),
+      qref: '', poref: '', followUp: '' };
+  }
+  return RP;
+}
+function sheetOf(eid) { if (!RP.sheets[eid]) RP.sheets[eid] = { st: {}, rm: {}, remarks: '', photos: [] }; return RP.sheets[eid]; }
+var CL_NEXT = { na: 'done', done: 'defect', defect: 'na' }, CL_ICON = { na: '—', done: '✓', defect: '⚠' };
+function unitCard(e) {
+  var sh = sheetOf(e.id), cl = e.checklist && (S.ref('checklists') || {})[e.checklist], open = RP.open === e.id, sec = null;
+  var cnt = cl ? cl.items.filter(function (it) { return sh.st[it.id] === 'done'; }).length : 0, def = cl ? cl.items.filter(function (it) { return sh.st[it.id] === 'defect'; }).length : 0;
+  var h = '<div class="card ucard" data-ucard="' + e.id + '"><button type="button" class="uhead" data-uopen="' + e.id + '" style="display:flex;justify-content:space-between;width:100%;background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit">' +
+    '<span><b>' + esc(e.typeName) + '</b>' + (e.label ? ' · ' + esc(e.label) : '') + '<br><span class="muted" style="font-size:12px">' + esc(e.tag) + ' · ' + esc(cl ? cl.name.replace(' Maintenance Check List', '').replace(' (draft — to confirm with Thrust)', '') : 'No check list — remarks') + '</span></span>' +
+    '<span class="muted" style="font-size:12px;white-space:nowrap">' + (cl ? cnt + '/' + cl.items.length + ' ✓' + (def ? ' · <b style="color:var(--red-ink)">' + def + ' ⚠</b>' : '') : '') + ' ' + (open ? '▴' : '▾') + '</span></button>';
+  if (open) {
+    if (cl) {
+      h += '<div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px"><span class="muted" style="font-size:12px">Tap an item: — not applicable → ✓ done → ⚠ defect</span><button type="button" class="btn secondary sm" data-uall="' + e.id + '">All ✓</button></div>';
+      h += cl.items.map(function (it) {
+        var stt = sh.st[it.id] || 'na', row = '';
+        if (it.section !== sec) { sec = it.section; row += '<div class="lbl" style="margin:10px 0 4px">' + esc(it.section + ' · ' + it.sectionName) + '</div>'; }
+        return row + '<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><button type="button" class="chip" data-ci="' + e.id + '|' + it.id + '" aria-pressed="' + (stt !== 'na') + '" style="min-width:40px;justify-content:center' + (stt === 'defect' ? ';background:var(--red-soft,#fee2e2);color:var(--red-ink);border-color:var(--red-ink)' : '') + '">' + CL_ICON[stt] + '</button>' +
+          '<span style="font-size:13px;flex:1">' + esc(it.action + ' ' + it.item) + '</span></div>' +
+          (stt === 'defect' ? '<input class="inp" data-cr="' + e.id + '|' + it.id + '" placeholder="What is wrong? *" value="' + esc(sh.rm[it.id] || '') + '" style="margin:2px 0 6px 48px;width:calc(100% - 48px)">' : '');
+      }).join('');
+    }
+    h += '<label class="lbl">Remarks' + (cl ? '' : ' *') + '</label><textarea class="inp" rows="2" data-ur="' + e.id + '">' + esc(sh.remarks) + '</textarea>';
+    h += '<div class="lbl">Photos of this unit</div><div class="thumbs">' + sh.photos.map(function (p, i) { return '<div class="th"><img alt="' + esc(p.name) + '" data-fid="' + esc(p.id) + '"><span class="muted" style="font-size:11px">' + (p.tag === 'after' ? 'After' : 'Before') + '</span><button type="button" data-updel="' + e.id + '|' + i + '" aria-label="Remove">✕</button></div>'; }).join('') + '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:6px"><label class="btn secondary sm" style="flex:1">📷 Before<input type="file" accept="image/*" capture="environment" multiple hidden data-up="' + e.id + '|before"></label><label class="btn secondary sm" style="flex:1">📷 After<input type="file" accept="image/*" capture="environment" multiple hidden data-up="' + e.id + '|after"></label></div>';
+    if (RP.unitIds.indexOf(e.id) > -1 && R.unitsOf(myJob(RP.woId)).indexOf(e.id) < 0) h += '<button type="button" class="btn secondary sm" data-urm="' + e.id + '" style="margin-top:8px">Remove this unit from the report</button>';
+  }
+  return h + '</div>';
+}
+function updatePhotos(w) { var out = []; w.events.forEach(function (x) { if (x.kind === 'techUpdate' && x.photos) x.photos.forEach(function (p) { out.push({ p: p, at: x.at }); }); }); return out; }
+SCREENS.report = function (id) {
+  var w = myJob(id), back = '<button class="back" data-go="job" data-wo="' + (w ? w.id : '') + '" aria-label="Back">‹</button>';
+  if (!w) return '<div class="appbar"><div style="display:flex;gap:10px;align-items:center">' + back + '<div class="ttl">Report</div></div></div><div class="card muted">This job isn’t assigned to your team.</div>';
+  if (w.status !== 'IN_PROGRESS') return '<div class="appbar"><div style="display:flex;gap:10px;align-items:center">' + back + '<div class="ttl">Report</div></div></div><div class="card muted">' + (w.serviceReport ? 'Report ' + esc(w.serviceReport.id) + ' has been issued.' : 'Start work on the job before writing the report.') + '</div>';
+  var pm = isPM(w), e = S.get('equipment', w.equipmentId), site = S.get('sites', w.siteId), f = rpFor(w), max = S.settings(me.company).maxPhotos, ups = updatePhotos(w);
+  var h = '<div class="appbar"><div style="display:flex;gap:10px;align-items:center;min-width:0">' + back + '<div style="min-width:0"><div class="ttl" style="font-size:var(--fs-lg)">' + (pm ? 'Maintenance report' : 'Service report') + '</div><div class="sub">' + esc(e.typeName) + ' · ' + esc(site.name) + ' · ' + esc(e.location) + '</div><div class="sub"><b>' + w.id + '</b> · ' + esc(e.tag) + '</div></div></div></div>';
+  h += '<div class="card"><h3 class="ch">Visit details</h3><div style="display:flex;gap:8px"><div style="flex:1"><label class="lbl" for="rpIn">Time in</label><input class="inp" type="time" id="rpIn" value="' + esc(f.timeIn) + '"></div><div style="flex:1"><label class="lbl" for="rpOut">Time out</label><input class="inp" type="time" id="rpOut" value="' + esc(f.timeOut) + '"></div></div>' +
+    '<div class="lbl">Service by *</div>' + S.list('staff', { where: function (x) { return x.role === 'technician' && x.companies.indexOf(me.company) > -1; } }).sort(function (a, b) { return (f.techs.indexOf(b.id) > -1) - (f.techs.indexOf(a.id) > -1) || (a.name < b.name ? -1 : 1); })
+      .map(function (x) { return '<label style="display:inline-flex;gap:6px;align-items:center;margin:2px 12px 2px 0;font-size:13px"><input type="checkbox" data-tech="' + x.id + '"' + (f.techs.indexOf(x.id) > -1 ? ' checked' : '') + '> ' + esc(x.name) + (team && x.id === team.leaderId ? ' (leader)' : '') + '</label>'; }).join('') +
+    '<div style="display:flex;gap:8px"><div style="flex:1"><label class="lbl" for="rpQ">Quotation ref</label><input class="inp" id="rpQ" data-rp="qref" value="' + esc(f.qref) + '"></div><div style="flex:1"><label class="lbl" for="rpPO">P/O ref</label><input class="inp" id="rpPO" data-rp="poref" value="' + esc(f.poref) + '"></div></div></div>';
+  var siteUnits = S.list('equipment', { where: function (x) { return x.siteId === w.siteId && x.servicingCompanyId === me.company && f.unitIds.indexOf(x.id) < 0; } });
+  h += '<h3 class="ch" style="margin:14px 4px 6px">Units · ' + f.unitIds.length + (pm ? ' <span class="muted" style="font-weight:400">— a check list for each unit *</span>' : '') + '</h3>' + f.unitIds.map(function (id) { return unitCard(S.get('equipment', id)); }).join('') +
+    (!pm && siteUnits.length ? '<div class="card" style="display:flex;gap:8px;align-items:center"><select class="inp" id="rpAddUnit" style="margin:0"><option value="">+ Add another unit at this site…</option>' + siteUnits.map(function (x) { return '<option value="' + x.id + '">' + esc(x.tag + ' — ' + x.typeName + (x.label ? ' · ' + x.label : '')) + '</option>'; }).join('') + '</select><button type="button" class="btn secondary sm" data-rpact="addunit">Add</button></div>' : '');
+  if (!pm) h += '<div class="card"><h3 class="ch">Work done *</h3><div class="qp">' + QUICK_TASKS.map(function (t) { return '<button type="button" class="chip" data-task="' + esc(t) + '" aria-pressed="' + (f.tasks.indexOf(t) > -1) + '">' + esc(t) + '</button>'; }).join('') + '</div>' +
+    '<label class="lbl" for="rpOther">Anything else (one per line)</label><textarea class="inp" id="rpOther" rows="2" data-rp="other">' + esc(f.other) + '</textarea>' +
+    '<label class="lbl" for="rpParts">Parts used (one per line)</label><textarea class="inp" id="rpParts" rows="2" data-rp="parts" placeholder="e.g. Fan belt B-42 × 1">' + esc(f.parts) + '</textarea></div>';
+  h += '<div class="card"><h3 class="ch">' + (pm ? 'Work done &amp; findings *' : 'Findings *') + '</h3><textarea class="inp" id="rpFind" rows="3" data-rp="findings" placeholder="' + (pm ? 'e.g. Cleaned coils and filters, checked pressures, drain clear. Unit operating normally.' : 'e.g. Fan belt worn and slipping — replaced. Unit cooling normally after 30 min test.') + '">' + esc(f.findings) + '</textarea>';
+  if (pm) h += '<label class="lbl">Readings <span class="muted">(optional)</span></label>' + f.readings.map(function (r, i) { return '<div class="rrow"><input class="inp" placeholder="e.g. Supply air temp" data-rl="' + i + '" value="' + esc(r.label) + '"><input class="inp" placeholder="13.5 °C" data-rv="' + i + '" value="' + esc(r.value) + '"></div>'; }).join('') + '<button type="button" class="btn secondary sm" data-rpact="row">＋ Add reading</button>' +
+    '<label class="lbl" for="rpParts">Parts used <span class="muted">(optional, one per line)</span></label><textarea class="inp" id="rpParts" rows="2" data-rp="parts">' + esc(f.parts) + '</textarea>';
+  h += '</div>';
+  h += '<div class="card"><h3 class="ch">Follow-up recommendations</h3><textarea class="inp" id="rpFollow" rows="2" data-rp="followUp" placeholder="e.g. Replace dryer drive belt at the next visit — quotation to follow">' + esc(f.followUp) + '</textarea></div>';
+  h += '<div class="card"><h3 class="ch">Photos for the report <span class="muted">· the customer sees these</span></h3><div class="thumbs" id="rpPics">' + f.pics.map(function (p, i) { return '<div class="th"><img alt="' + esc(p.name) + '" data-fid="' + esc(p.id) + '"><button type="button" data-rpdel="' + i + '" aria-label="Remove photo">×</button></div>'; }).join('') + '</div>' +
+    (f.pics.length + Object.keys(f.picked).length < max ? '<label class="btn secondary block" style="margin-top:8px">📷 Take / add photos<input type="file" id="rpFile" accept="image/*" capture="environment" multiple hidden></label>' : '') +
+    (ups.length ? '<div class="lbl" style="margin-top:10px">From your updates — tick to include <span class="muted">(unticked stay staff-only)</span></div><div class="thumbs">' + ups.map(function (u) { var on = !!f.picked[u.p.id]; return '<label class="pick' + (on ? ' on' : '') + '"><input type="checkbox" data-pick="' + esc(u.p.id) + '"' + (on ? ' checked' : '') + '><img alt="' + esc(u.p.name) + '" data-fid="' + esc(u.p.id) + '"></label>'; }).join('') + '</div>' : '') + '</div>';
+  h += '<div class="card"><h3 class="ch">Sign-off *</h3><div class="seg" style="margin-bottom:10px"><button type="button" data-rpmode="sign" aria-pressed="' + (f.mode === 'sign') + '">✍️ Customer signs</button><button type="button" data-rpmode="present" aria-pressed="' + (f.mode === 'present') + '">No one to sign</button></div>' +
+    (f.mode === 'sign' ? '<label class="lbl" for="rpName">Name of the person signing *</label><input class="inp" id="rpName" data-rp="signName" value="' + esc(f.signName) + '">' +
+      '<div class="lbl">Signature *</div><div class="sig"><canvas id="rpSig" width="600" height="220" aria-label="Signature pad"></canvas><span class="ph" id="rpSigPh"' + (f.sig ? ' hidden' : '') + '>Sign here with a finger</span></div><button type="button" class="btn secondary sm" data-rpact="clear" style="margin-top:6px">Clear signature</button>'
+      : '<label class="lbl" for="rpPresent">Who was present? *</label><input class="inp" id="rpPresent" data-rp="present" placeholder="e.g. Security officer Ali — or: No one available, office closed" value="' + esc(f.present) + '">') +
+    '<p class="muted" style="margin:8px 0 0">Either way the customer confirms the report in their app; it closes then (or automatically after ' + S.settings(me.company).autoCloseWorkingDays + ' working days).</p></div>';
+  h += (f.err ? '<div class="note red" id="rpErr">' + esc(f.err) + '</div>' : '') + '<div class="stick">' + (isLead() ? '<button class="btn block" data-rpact="submit">✅ Issue report &amp; complete job</button>' : '<div class="note">Only ' + esc(leadName()) + ' (today’s leader) issues and signs the report.</div>') + '</div>';
+  return h;
+};
+function readForm() {
+  if (!RP) return; var scr = document.getElementById('scr');
+  scr.querySelectorAll('[data-rp]').forEach(function (x) { RP[x.dataset.rp] = x.value; });
+  scr.querySelectorAll('[data-rl]').forEach(function (x) { RP.readings[+x.dataset.rl].label = x.value; });
+  scr.querySelectorAll('[data-rv]').forEach(function (x) { RP.readings[+x.dataset.rv].value = x.value; });
+  scr.querySelectorAll('[data-cr]').forEach(function (x) { var k = x.dataset.cr.split('|'); sheetOf(k[0]).rm[k[1]] = x.value; });
+  scr.querySelectorAll('[data-ur]').forEach(function (x) { sheetOf(x.dataset.ur).remarks = x.value; });
+  if (scr.querySelector('[data-tech]')) RP.techs = [].map.call(scr.querySelectorAll('[data-tech]:checked'), function (x) { return x.dataset.tech; });
+  var ti = scr.querySelector('#rpIn'), to = scr.querySelector('#rpOut'); if (ti) RP.timeIn = ti.value; if (to) RP.timeOut = to.value;
+}
+function setupSig() {
+  var cv = document.getElementById('rpSig'); if (!cv) return;
+  var ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#0f172a';
+  if (RP.sig) { var im = new Image(); im.onload = function () { ctx.drawImage(im, 0, 0); }; im.src = RP.sig; }
+  var drawing = false;
+  function pt(ev) { var r = cv.getBoundingClientRect(); return [(ev.clientX - r.left) * cv.width / r.width, (ev.clientY - r.top) * cv.height / r.height]; }
+  cv.addEventListener('pointerdown', function (ev) { drawing = true; try { cv.setPointerCapture(ev.pointerId); } catch (x) { } var p = pt(ev); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + .1, p[1] + .1); ctx.stroke(); document.getElementById('rpSigPh').hidden = true; });
+  cv.addEventListener('pointermove', function (ev) { if (!drawing) return; var p = pt(ev); ctx.lineTo(p[0], p[1]); ctx.stroke(); });
+  function end() { if (!drawing) return; drawing = false; RP.sig = cv.toDataURL('image/png'); }
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+}
+function submitReport() {
+  readForm(); var w = myJob(RP.woId), pm = isPM(w);
+  var lines = function (s) { return String(s || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean); };
+  var picked = updatePhotos(w).map(function (u) { return u.p; }).filter(function (p) { return RP.picked[p.id]; });
+  var rep = { tasks: pm ? [] : RP.tasks.concat(lines(RP.other)), partsUsed: lines(RP.parts), findings: RP.findings,
+    readings: pm ? RP.readings.filter(function (r) { return r.label.trim() && r.value.trim(); }).map(function (r) { return r.label.trim() + ': ' + r.value.trim(); }) : [],
+    files: RP.pics.concat(picked),
+    units: RP.unitIds.map(function (id) { var sh = sheetOf(id), e = S.get('equipment', id), cl = e.checklist && (S.ref('checklists') || {})[e.checklist];
+      return { equipmentId: id, items: cl ? cl.items.map(function (it) { return { id: it.id, state: sh.st[it.id] || 'na', remark: sh.rm[it.id] || '' }; }) : [], remarks: sh.remarks, photos: sh.photos }; }),
+    technicianIds: RP.techs, timeIn: fromHHMM(RP.timeIn, FSM.clock.now()), timeOut: fromHHMM(RP.timeOut, FSM.clock.now()), quotationRef: RP.qref, poRef: RP.poref, followUp: RP.followUp };
+  var go = function () {
+    try { var done = R.complete(w.id, me.company, me.userId, rep); RP = null; U.toast('Report ' + done.serviceReport.id + ' issued — the customer confirms in the app'); location.hash = 'job/' + w.id; }
+    catch (er) { RP.err = er.message.replace(/\s*\(BR-[\d.]+\)\s*$/, ''); render(); var e1 = document.getElementById('rpErr'); if (e1) e1.scrollIntoView({ block: 'center' }); }
+  };
+  RP.err = '';
+  if (RP.mode === 'present') { rep.presentName = RP.present; return go(); }
+  rep.signedBy = (RP.signName || '').trim();
+  if (!RP.sig) { rep.signatureFile = null; return go(); }
+  fetch(RP.sig).then(function (r) { return r.blob(); }).then(function (b) { return S.files.put(b, 'signature.png'); }).then(function (ref) { rep.signatureFile = ref; go(); });
+}
+document.addEventListener('click', function (e) {
+  if (current !== 'report') return;
+  var t = e.target.closest('[data-task]'); if (t) { readForm(); var i = RP.tasks.indexOf(t.dataset.task); if (i > -1) RP.tasks.splice(i, 1); else RP.tasks.push(t.dataset.task); t.setAttribute('aria-pressed', i < 0); return; }
+  var m = e.target.closest('[data-rpmode]'); if (m) { readForm(); RP.mode = m.dataset.rpmode; render(); return; }
+  var dl = e.target.closest('[data-rpdel]'); if (dl) { readForm(); RP.pics.splice(+dl.dataset.rpdel, 1); render(); return; }
+  var ci = e.target.closest('[data-ci]'); if (ci) { readForm(); var k = ci.dataset.ci.split('|'), sh = sheetOf(k[0]); sh.st[k[1]] = CL_NEXT[sh.st[k[1]] || 'na']; render(); return; }
+  var ua = e.target.closest('[data-uall]'); if (ua) { readForm(); var e1 = S.get('equipment', ua.dataset.uall), cl = (S.ref('checklists') || {})[e1.checklist], sh1 = sheetOf(e1.id); cl.items.forEach(function (it) { if (sh1.st[it.id] !== 'defect') sh1.st[it.id] = 'done'; }); render(); return; }
+  var uo = e.target.closest('[data-uopen]'); if (uo) { readForm(); RP.open = RP.open === uo.dataset.uopen ? null : uo.dataset.uopen; render(); return; }
+  var ur = e.target.closest('[data-urm]'); if (ur) { readForm(); RP.unitIds = RP.unitIds.filter(function (x) { return x !== ur.dataset.urm; }); delete RP.sheets[ur.dataset.urm]; render(); return; }
+  var ud = e.target.closest('[data-updel]'); if (ud) { readForm(); var q = ud.dataset.updel.split('|'); sheetOf(q[0]).photos.splice(+q[1], 1); render(); return; }
+  var a = e.target.closest('[data-rpact]'); if (!a) return;
+  readForm();
+  if (a.dataset.rpact === 'addunit') { var v = (document.getElementById('rpAddUnit') || {}).value; if (v) { RP.unitIds.push(v); RP.open = v; render(); } return; }
+  if (a.dataset.rpact === 'row') { RP.readings.push({ label: '', value: '' }); render(); }
+  if (a.dataset.rpact === 'clear') { RP.sig = null; render(); }
+  if (a.dataset.rpact === 'submit') submitReport();
+});
+document.addEventListener('change', function (e) {
+  if (current !== 'report' || !RP) return;
+  if (e.target.dataset.pick) { readForm(); if (e.target.checked) RP.picked[e.target.dataset.pick] = 1; else delete RP.picked[e.target.dataset.pick]; render(); return; }
+  if (e.target.dataset.up) {
+    readForm(); var k = e.target.dataset.up.split('|'), sh = sheetOf(k[0]);
+    Promise.all([].slice.call(e.target.files, 0, 6).map(function (f) { return S.files.put(f, f.name); })).then(function (refs) { refs.forEach(function (r) { r.tag = k[1]; }); sh.photos = sh.photos.concat(refs); render(); });
+    return;
+  }
+  if (e.target.id === 'rpFile') {
+    readForm(); var max = S.settings(me.company).maxPhotos, room = Math.max(0, max - RP.pics.length - Object.keys(RP.picked).length);
+    Promise.all([].slice.call(e.target.files, 0, room).map(function (f) { return S.files.put(f, f.name); })).then(function (refs) { RP.pics = RP.pics.concat(refs); render(); });
+  }
+});
+
+/* ---- 2.27 actions (all through FSM.rules; Acknowledge + updates are lock-exempt, status changes respect the office's edit lock) ---- */
+var TACT = {
+  step: function (w) {
+    var n = NEXT[w.status];
+    U.dialog({ title: n[2], sub: '<b>' + w.id + '</b>' + (n[3] ? '<br>' + n[3] : ''), confirm: n[1].replace(/^\S+\s/, ''),
+      onConfirm: function () { R.teamStep(w.id, me.company, me.userId, n[0]); U.toast(w.id + ' — ' + U.LABEL[n[0]].toLowerCase()); render(); } });
+  },
+  parts: function (w) {
+    U.dialog({ title: 'Waiting for parts?', sub: 'The dispatcher and the customer are told. Resume work when the parts arrive.',
+      body: '<label class="lbl" for="dParts">Part(s) needed *</label><textarea class="inp" id="dParts" rows="2" placeholder="e.g. Door gasket (washer extractor 28 kg)"></textarea>', confirm: 'Waiting for parts',
+      onConfirm: function (el) { R.teamStep(w.id, me.company, me.userId, 'AWAITING_PARTS', el.querySelector('#dParts').value); U.toast(w.id + ' — awaiting parts'); render(); } });
+  },
+  update: function (w) {
+    var pics = [], max = S.settings(me.company).maxPhotos;
+    var ue = S.get('equipment', w.equipmentId), us = S.get('sites', w.siteId);
+    // J T 261015: the popup shows when, by whom and on which equipment
+    var d = U.dialog({ title: 'Add an update', sub: '<div class="upmeta"><div><span>When</span><b id="dWhen">' + U.dateTime(now()) + '</b></div><div><span>By</span><b>' + esc(me.name) + ' · ' + esc(team.name) + '</b></div>' +
+        '<div><span>Equipment</span><b>' + esc(ue.typeName) + ' · ' + esc(ue.tag) + '</b></div><div><span>Location</span><b>' + esc(us.name) + ' · ' + esc(ue.location) + '</b></div><div><span>Job</span><b>' + w.id + '</b></div></div>For the office and the next shift — not shown to the customer.',
+      body: '<textarea class="inp" id="dNote" rows="3" placeholder="e.g. Compressor tripping on overload. Isolated the unit. Next shift: bring a 35 µF capacitor."></textarea>' +
+        '<div class="thumbs" id="dPics" style="margin-top:8px"></div><label class="btn secondary block" style="margin-top:8px">📷 Add photos (up to ' + max + ')<input type="file" id="dFile" accept="image/*" capture="environment" multiple hidden></label>',
+      confirm: 'Save update', onConfirm: function (el) { R.addNote(w.id, me.company, me.userId, el.querySelector('#dNote').value, pics); U.toast('Update saved'); render(); } });
+    d.el.querySelector('#dFile').addEventListener('change', function (ev) {
+      var files = [].slice.call(ev.target.files, 0, Math.max(0, max - pics.length));
+      Promise.all(files.map(function (f) { return S.files.put(f, f.name); })).then(function (refs) { pics = pics.concat(refs); d.el.querySelector('#dPics').innerHTML = pics.map(function (p) { return '<img alt="' + esc(p.name) + '" data-fid="' + p.id + '" style="width:56px;height:56px">'; }).join(''); drawPhotos(); });
+    });
+  },
+  raise: function (w) {
+    var e = S.get('equipment', w.equipmentId), tags = (S.ref('equipmentTypes').filter(function (t) { return t.code === e.typeCode; })[0] || { problemTags: [] }).problemTags;
+    var d = U.dialog({ title: 'Raise a fault on ' + e.tag, sub: 'Creates a new fault job linked to this visit. It follows the normal fault rules (contract check, team assignment, timers).',
+      body: '<label class="lbl">Problems *</label><div id="dTags" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' + tags.map(function (t) { return '<button type="button" class="chip" data-t="' + esc(t) + '" aria-pressed="false">' + esc(t) + '</button>'; }).join('') + '</div>' +
+        '<label class="lbl" for="dDesc">What did you find? *</label><textarea class="inp" id="dDesc" rows="3"></textarea>' +
+        '<label class="lbl">Urgency</label><div class="seg" id="dUrg" style="margin-bottom:8px">' + ['Normal', 'Urgent', 'Minor'].map(function (u) { return '<button type="button" data-u="' + u + '" aria-pressed="' + (u === 'Normal') + '">' + u + '</button>'; }).join('') + '</div>' +
+        '<div id="dWhyBox" hidden><label class="lbl" for="dWhy">Why is it urgent? *</label><input class="inp" id="dWhy"></div>',
+      confirm: 'Raise fault', onConfirm: function (el) {
+        var t = [].map.call(el.querySelectorAll('#dTags [aria-pressed="true"]'), function (b) { return b.dataset.t; }), u = el.querySelector('#dUrg [aria-pressed="true"]').dataset.u;
+        var nw = R.raiseFaultFromPM(w.id, me.company, me.userId, { problemTags: t, description: el.querySelector('#dDesc').value, urgency: u, urgentReason: el.querySelector('#dWhy').value });
+        var na = curA(nw); U.toast(nw.id + ' raised' + (na ? ' — ' + (S.get('teams', na.teamId, { company: me.company }) || {}).name : nw.status === 'PENDING_APPROVAL' ? ' — waiting for approval' : ''));
+        render();
+      } });
+    d.el.addEventListener('click', function (ev) {
+      var b = ev.target.closest('#dTags [data-t]'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true');
+      var u = ev.target.closest('#dUrg [data-u]'); if (u) { d.el.querySelectorAll('#dUrg button').forEach(function (x) { x.setAttribute('aria-pressed', x === u); }); d.el.querySelector('#dWhyBox').hidden = u.dataset.u !== 'Urgent'; }
+    });
+  }
+};
+SCREENS.me = function () {
+  var d = dispatcher(), inbox = N.inbox(me).slice(0, 15);
+  var h = '<div class="appbar"><div><div class="ttl">' + esc(me.name) + '</div><div class="sub">Technician · ' + esc(team.name) + ' · ' + esc(CO[me.company]) + '</div></div></div>';
+  h += '<div class="card"><div class="kv"><span class="k">Team</span><span class="v">' + esc(team.name) + '</span></div><div class="kv"><span class="k">Team mates</span><span class="v">' + esc(team.memberIds.filter(function (x) { return x !== me.userId; }).map(function (x) { return (S.get('staff', x) || {}).name; }).join(', ')) + '</span></div>' +
+    (staff.phone ? '<div class="kv"><span class="k">My phone</span><span class="v">' + esc(staff.phone) + '</span></div>' : '') + '</div>';
+  if (d) h += '<a class="btn secondary block" style="margin:10px 0" href="' + telHref(d.phone) + '">📞 Call the dispatcher (' + esc(d.name) + ')</a><p class="muted" style="margin:0 0 10px">Can’t attend a job? Call the dispatcher — they move it to another team.</p>';
+  h += '<div class="sec">Notifications <span>' + inbox.filter(function (n) { return n.unread; }).length + ' new</span></div>' + (inbox.map(function (n) {
+    return '<div class="job"' + (n.woId ? ' data-go="job" data-wo="' + esc(n.woId) + '"' : '') + ' style="padding:10px 12px"><div style="font-size:13px;' + (n.unread ? 'font-weight:800' : '') + '">' + esc(n.text) + '</div><div class="muted" style="margin-top:2px">' + U.rel(n.at) + '</div></div>';
+  }).join('') || '<div class="empty">No notifications</div>');
+  if (inbox.some(function (n) { return n.unread; })) h += '<button class="btn secondary block" data-act="readall" style="margin-top:6px">Mark all as read</button>';
+  return h + '<button class="btn secondary block" id="out" style="margin-top:16px">Sign out</button>';
+};
+
+function refreshTeam() { staff = S.get('staff', me.userId); team = staff && staff.teamId ? S.get('teams', staff.teamId, { company: me.company }) : null; }   // 3.25: today's crew (changes daily / live)
+function isLead() { return !!team && team.leaderId === me.userId; }
+function leadName() { var l = team && team.leaderId && S.get('staff', team.leaderId); return l ? l.name : 'the team leader'; }
+function render() {
+  refreshTeam();
+  if (!team) { document.getElementById('scr').innerHTML = '<div class="appbar"><div><div class="ttl">Hi ' + esc(staff.name.split(' ')[0]) + ' 👋</div><div class="sub">' + esc(CO[me.company]) + '</div></div></div><div class="empty" style="padding:40px 20px">You’re not on a crew today. The office sets the daily crews — check with your coordinator.</div>'; document.getElementById('tabbar').innerHTML = ''; return; }
+  var parts = location.hash.replace('#', '').split('/'), key = parts[0] || 'today', param = decodeURIComponent(parts.slice(1).join('/'));
+  current = SCREENS[key] ? key : 'today';
+  var scr = document.getElementById('scr'), keep = scr.scrollTop, same = render.last === location.hash; render.last = location.hash;
+  scr.innerHTML = SCREENS[current](param);
+  if (same) scr.scrollTop = keep;
+  var g = groups(), tabs = [['today', '🗓', 'Today', g.ack.length], ['upcoming', '📅', 'Upcoming', 0], ['me', '👤', 'Me', N.unreadCount(me)]];
+  document.getElementById('tabbar').innerHTML = tabs.map(function (t) { return '<button data-go="' + t[0] + '"' + (current === t[0] || ((current === 'job' || current === 'report') && t[0] === backFor(myJob(param))) ? ' aria-current="page"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + (t[3] ? '<span class="n">' + t[3] + '</span>' : '') + '</button>'; }).join('');
+  var out = document.getElementById('out'); if (out) out.onclick = function () { A.signOut(); location.href = 'index.html'; };
+  drawPhotos();
+  if (current === 'report') setupSig();
+  U.tickTimers();
+}
+document.addEventListener('click', function (e) {
+  if (e.target.closest('[data-stop]')) return;                                  // call / map links open normally
+  var a = e.target.closest('[data-act]');
+  if (a) {
+    e.stopPropagation();
+    if (a.dataset.act === 'readall') { N.inbox(me).forEach(function (n) { if (n.unread) N.markRead(me, n.id); }); render(); return; }
+    if (TACT[a.dataset.act]) { var wx = S.get('workOrders', a.dataset.w, { company: me.company }); if (wx) TACT[a.dataset.act](wx); return; }
+    if (a.dataset.act === 'ack') {
+      var w = S.get('workOrders', a.dataset.w, { company: me.company }), e2 = S.get('equipment', w.equipmentId);
+      return U.dialog({ title: 'Acknowledge ' + w.id + '?', sub: '<b>' + esc(e2.typeName) + '</b> · ' + esc(S.get('sites', w.siteId).name) + ' · ' + esc(e2.location) + '<br>Your team takes the job; the customer is told your team is confirmed.', confirm: '✓ Acknowledge',
+        onConfirm: function () { R.acknowledge(w.id, me.company, me.userId); U.toast(w.id + ' acknowledged'); render(); } });
+    }
+    return;
+  }
+  var g = e.target.closest('[data-go]'); if (g) location.hash = g.dataset.go + (g.dataset.wo ? '/' + g.dataset.wo : '');
+});
+window.addEventListener('hashchange', render);
+
+FSM.ui.boot().then(function () {
+  me = A.require(['technician']); if (!me) return;                               // step 2.6: wrong role or signed out → back to sign-in
+  refreshTeam();
+  render();
+  S.onChange(function () { if (current !== 'report') render(); });               // never wipe a half-filled report                                         // live: new assignments, reassignments, timers
+});
+</script>
+</body>
+</html>

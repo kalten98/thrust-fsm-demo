@@ -1,0 +1,200 @@
+/* =====================================================================
+   FSM Fault Reporting — Design Tokens (tracker step 1.1)
+   Shared by the customer app, back office and technician view.
+   Source: customer-app-ui.html v1.0 palette, extended 261004.
+   Light mode only (decided 261004). Change a value here → changes everywhere.
+   ===================================================================== */
+
+:root {
+  /* ---------- Brand (from customer app) ---------- */
+  --acc:        #0ea5a4;   /* primary teal */
+  --acc-2:      #0b7f7e;   /* teal dark: hover, gradients */
+  --acc-soft:   #ccfbf1;   /* teal tint backgrounds */
+  --acc-ink:    #0f766e;   /* teal text on light */
+  --fault:      #dc2626;   /* "Report Fault" red */
+
+  /* ---------- Neutrals ---------- */
+  --bg:         #f3f5fa;   /* app background */
+  --surface:    #ffffff;   /* cards */
+  --surface-2:  #f8fafc;   /* subtle panels, tiles */
+  --ink:        #0f172a;   /* primary text */
+  --ink-2:      #334155;   /* secondary text */
+  --muted:      #64748b;   /* captions, labels */
+  --faint:      #94a3b8;   /* placeholders, timestamps */
+  --line:       #eef1f6;   /* card borders, row dividers */
+  --line-2:     #dbe2ec;   /* input borders */
+  --fill:       #eef2f7;   /* grey buttons, back button */
+  --nav-bg:     #0e1d24;   /* back-office sidebar */
+  --nav-ink:    #c3cfe2;
+  --nav-hover:  #142830;
+
+  /* ---------- Semantic badge pairs (bg / text) — from app ---------- */
+  --green-bg: #dcfce7;  --green-ink: #15803d;
+  --red-bg:   #fee2e2;  --red-ink:   #b91c1c;
+  --amber-bg: #fef3c7;  --amber-ink: #b45309;
+  --blue-bg:  #dbeafe;  --blue-ink:  #1d4ed8;
+  --grey-bg:  #eef2f7;  --grey-ink:  #475569;
+  --teal-bg:  #ccfbf1;  --teal-ink:  #0f766e;
+
+  /* ---------- Work Order status → colour (proposed 261004, change freely) ----------
+     Scheme "by meaning": grey = new/ended · amber = waiting on someone ·
+     blue = team working · teal = acknowledged · red = problem · green = done      */
+  --st-reported-bg:   var(--grey-bg);   --st-reported-ink:   var(--grey-ink);
+  --st-scheduled-bg:  #f0fdf4;          --st-scheduled-ink:  var(--green-ink);   /* SCHEDULED (PM visit planned, BR-18) */
+  --st-pending-bg:    var(--amber-bg);  --st-pending-ink:    var(--amber-ink);   /* PENDING APPROVAL */
+  --st-assigned-bg:   var(--blue-bg);   --st-assigned-ink:   var(--blue-ink);
+  --st-ack-bg:        var(--teal-bg);   --st-ack-ink:        var(--teal-ink);    /* ACKNOWLEDGED */
+  --st-enroute-bg:    var(--blue-bg);   --st-enroute-ink:    var(--blue-ink);
+  --st-onsite-bg:     var(--blue-bg);   --st-onsite-ink:     var(--blue-ink);
+  --st-progress-bg:   var(--blue-bg);   --st-progress-ink:   var(--blue-ink);
+  --st-parts-bg:      var(--amber-bg);  --st-parts-ink:      var(--amber-ink);   /* AWAITING PARTS */
+  --st-escalated-bg:  var(--red-bg);    --st-escalated-ink:  var(--red-ink);
+  --st-completed-bg:  var(--green-bg);  --st-completed-ink:  var(--green-ink);
+  --st-closed-bg:     var(--grey-bg);   --st-closed-ink:     var(--grey-ink);
+  --st-ended-bg:      var(--grey-bg);   --st-ended-ink:      var(--faint);       /* DECLINED · CANCELLED · DUPLICATE */
+
+  /* ---------- Timers (acknowledgement + response) ---------- */
+  --timer-warn-at: 0.25;   /* amber when ≤ 25% of the time is left (decided 261004); read by JS */
+  --timer-ok:      var(--green-ink);
+  --timer-warn:    var(--amber-ink);
+  --timer-breach:  var(--red-ink);
+
+  /* ---------- Type (device system font, decided 261004) ---------- */
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --fs-xs: 10.5px;   /* badges, timestamps */
+  --fs-sm: 11.5px;   /* captions, sub-lines */
+  --fs-md: 12.5px;   /* labels, key-value rows */
+  --fs-base: 13.5px; /* body, row titles, inputs */
+  --fs-lg: 15px;     /* section headings */
+  --fs-xl: 17px;     /* screen titles */
+  --fs-2xl: 22px;    /* hero titles */
+  --fs-3xl: 26px;    /* big numbers (KPIs) */
+  --fw-normal: 400; --fw-bold: 700; --fw-heavy: 800;
+
+  /* ---------- Spacing / shape / depth ---------- */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 14px; --r-xl: 18px; --r-pill: 999px;
+  --shadow-1: 0 1px 3px rgba(15, 23, 42, .06);
+  --shadow-2: 0 8px 24px rgba(15, 23, 42, .12);
+  --focus: 0 0 0 3px rgba(14, 165, 164, .35);
+
+  /* ---------- Layout ---------- */
+  --sidebar-w: 232px;      /* back office */
+  --inbox-w: 360px;        /* back office fault list column */
+  --phone-max: 480px;      /* customer + technician views */
+  --touch: 44px;           /* minimum tap target */
+}
+
+/* =====================================================================
+   Base + shared components
+   ===================================================================== */
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font); font-size: var(--fs-base); color: var(--ink); background: var(--bg); line-height: 1.45; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--r-sm); }
+
+/* Prototype banner — on every page until the backend phase */
+.proto-banner { background: #0f172a; color: #fde68a; font-size: var(--fs-xs); font-weight: var(--fw-heavy); letter-spacing: .6px; text-align: center; padding: 4px 8px; text-transform: uppercase; }
+
+/* Card */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-1); padding: 14px; margin-bottom: 10px; }
+.card.hl { background: linear-gradient(135deg, var(--acc), var(--acc-2)); color: #fff; border: 0; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--touch); padding: 0 16px; border: 0; border-radius: 13px; font: var(--fw-heavy) 14px var(--font); background: var(--acc); color: #fff; cursor: pointer; text-decoration: none; }
+.btn:hover { background: var(--acc-2); }
+.btn.block { display: flex; width: 100%; }
+.btn.secondary { background: var(--fill); color: var(--ink-2); }
+.btn.secondary:hover { background: var(--line-2); }
+.btn.danger { background: var(--fault); }
+.btn.danger:hover { background: #b91c1c; }
+.btn.sm { min-height: 32px; padding: 0 12px; font-size: var(--fs-md); border-radius: 10px; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Badge (generic colour classes) */
+.badge { display: inline-block; font-size: 10px; font-weight: var(--fw-heavy); letter-spacing: .3px; padding: 3px 9px; border-radius: var(--r-pill); white-space: nowrap; }
+.badge.green { background: var(--green-bg); color: var(--green-ink); }
+.badge.red   { background: var(--red-bg);   color: var(--red-ink); }
+.badge.amber { background: var(--amber-bg); color: var(--amber-ink); }
+.badge.blue  { background: var(--blue-bg);  color: var(--blue-ink); }
+.badge.grey  { background: var(--grey-bg);  color: var(--grey-ink); }
+.badge.teal  { background: var(--teal-bg);  color: var(--teal-ink); }
+
+/* Status badge — use <span class="status" data-status="ASSIGNED">…</span> */
+.status { display: inline-block; font-size: 10px; font-weight: var(--fw-heavy); letter-spacing: .3px; padding: 3px 9px; border-radius: var(--r-pill); white-space: nowrap; }
+.status[data-status="REPORTED"]         { background: var(--st-reported-bg);  color: var(--st-reported-ink); }
+.status[data-status="SCHEDULED"]        { background: var(--st-scheduled-bg); color: var(--st-scheduled-ink); border: 1px solid #bbf7d0; }
+.status[data-status="PENDING_APPROVAL"] { background: var(--st-pending-bg);   color: var(--st-pending-ink); }
+.status[data-status="ASSIGNED"]         { background: var(--st-assigned-bg);  color: var(--st-assigned-ink); }
+.status[data-status="ACKNOWLEDGED"]     { background: var(--st-ack-bg);       color: var(--st-ack-ink); }
+.status[data-status="EN_ROUTE"]         { background: var(--st-enroute-bg);   color: var(--st-enroute-ink); }
+.status[data-status="ON_SITE"]          { background: var(--st-onsite-bg);    color: var(--st-onsite-ink); }
+.status[data-status="IN_PROGRESS"]      { background: var(--st-progress-bg);  color: var(--st-progress-ink); }
+.status[data-status="AWAITING_PARTS"]   { background: var(--st-parts-bg);     color: var(--st-parts-ink); }
+.status[data-status="ESCALATED"]        { background: none; color: var(--red-ink); padding-left: 0; padding-right: 0; }   /* J T 261008: red text only, so it never looks like the red-filled Urgent label */
+.status[data-status="COMPLETED"]        { background: var(--st-completed-bg); color: var(--st-completed-ink); }
+.status[data-status="CLOSED"]           { background: var(--st-closed-bg);    color: var(--st-closed-ink); }
+.status[data-status="DECLINED"],
+.status[data-status="CANCELLED"],
+.status[data-status="DUPLICATE"]        { background: var(--st-ended-bg);     color: var(--st-ended-ink); text-decoration: line-through; }
+
+/* Timer pill — set data-state="ok|warn|breach" from JS (see timerState in preview) */
+.timer { display: inline-flex; align-items: center; gap: 5px; font: var(--fw-heavy) var(--fs-sm) var(--mono); padding: 3px 9px; border-radius: var(--r-pill); border: 1.5px solid currentColor; background: var(--surface); }
+.timer::before { content: "⏱"; font-family: var(--font); }
+.timer[data-state="ok"]     { color: var(--timer-ok); }
+.timer[data-state="warn"]   { color: var(--timer-warn); background: var(--amber-bg); }
+.timer[data-state="breach"] { color: var(--timer-breach); background: var(--red-bg); }
+
+/* Form controls */
+.lbl { display: block; font-size: 11px; font-weight: var(--fw-bold); color: #475569; margin: 0 0 5px 2px; }
+.inp { display: block; width: 100%; min-height: var(--touch); border: 1px solid var(--line-2); border-radius: var(--r-md); padding: 11px 12px; font: var(--fs-base) var(--font); color: var(--ink); background: var(--surface); margin-bottom: 10px; }
+.inp::placeholder { color: var(--faint); }
+.inp:focus { outline: none; border-color: var(--acc); box-shadow: var(--focus); }
+.inp.invalid { border-color: var(--fault); }
+.err-text { color: var(--red-ink); font-size: var(--fs-sm); margin: -6px 0 10px 2px; }
+textarea.inp { min-height: 80px; resize: vertical; }
+
+/* Chips + segmented control */
+.chip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 13px; border-radius: var(--r-pill); font-size: 12px; font-weight: var(--fw-bold); background: var(--surface); border: 1px solid var(--line-2); color: #475569; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--acc); border-color: var(--acc); color: #fff; }
+.seg { display: flex; background: #e9edf4; border-radius: 11px; padding: 3px; }
+.seg button { flex: 1; min-height: 34px; border: 0; background: none; font: var(--fw-bold) 12px var(--font); color: var(--muted); border-radius: 9px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+
+/* List rows + key-value rows */
+.row { display: flex; align-items: center; gap: 11px; padding: 11px 0; border-bottom: 1px solid #eef2f7; }
+.row:last-child { border-bottom: 0; }
+.row .ri { width: 36px; height: 36px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: #f1f5f9; font-size: 16px; }
+.row .rb { flex: 1; min-width: 0; }
+.row .rt { font-size: var(--fs-base); font-weight: var(--fw-bold); color: var(--ink); }
+.row .rs { font-size: var(--fs-sm); color: var(--muted); margin-top: 1px; }
+.kv { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: var(--fs-md); border-bottom: 1px solid #f1f5f9; }
+.kv:last-child { border-bottom: 0; }
+.kv .k { color: var(--muted); }
+.kv .v { font-weight: var(--fw-bold); text-align: right; }
+
+/* Status timeline (customer + WO detail) */
+.tl { list-style: none; margin: 4px 0 0; padding: 0; }
+.tl li { position: relative; padding: 0 0 12px 20px; font-size: var(--fs-md); color: var(--ink-2); }
+.tl li::before { content: ""; position: absolute; left: 3px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: #cbd5e1; }
+.tl li::after { content: ""; position: absolute; left: 7px; top: 18px; bottom: -4px; width: 2px; background: #e2e8f0; }
+.tl li:last-child::after { display: none; }
+.tl li.done::before { background: #16a34a; }
+.tl li.cur::before { background: var(--acc); box-shadow: 0 0 0 4px rgba(14, 165, 164, .18); }
+.tl li.bad::before { background: var(--fault); }
+.tl .d { font-size: var(--fs-xs); color: var(--faint); }
+
+/* Toast */
+.toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 99; background: var(--ink); color: #fff; font-size: var(--fs-md); font-weight: var(--fw-bold); padding: 10px 18px; border-radius: var(--r-md); box-shadow: var(--shadow-2); }
+
+/* Back-office sidebar item */
+.nav-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--nav-ink); font: 13px var(--font); text-align: left; cursor: pointer; }
+.nav-item:hover { background: var(--nav-hover); }
+.nav-item[aria-current="page"] { background: var(--acc); color: #fff; font-weight: var(--fw-bold); }
+.nav-item .count { margin-left: auto; font-size: var(--fs-xs); font-weight: var(--fw-heavy); background: var(--fault); color: #fff; border-radius: var(--r-pill); padding: 1px 7px; }
+
+/* Data table (back office) */
+.table { width: 100%; border-collapse: collapse; font-size: var(--fs-md); }
+.table th { text-align: left; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .6px; color: var(--muted); font-weight: var(--fw-heavy); padding: 8px 10px; border-bottom: 1px solid var(--line-2); }
+.table td { padding: 10px; border-bottom: 1px solid var(--line); }
+.table tr:hover td { background: var(--surface-2); }

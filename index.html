@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FSM Sign In</title>
+<link rel="stylesheet" href="css/tokens.css?v=261206-1602">
+<style>
+  body { min-height: 100vh; background: radial-gradient(900px 500px at 15% -10%, #ccfbf1 0%, var(--bg) 55%); }
+  .wrap { max-width: 420px; margin: 0 auto; padding: 36px 16px 80px; }
+  .brand { text-align: center; margin-bottom: 20px; }
+  .brand .logo { width: 64px; height: 64px; border-radius: 18px; background: var(--acc); color: #fff; font-weight: 800; font-size: 20px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 10px; box-shadow: var(--shadow-2); }
+  .brand h1 { font-size: var(--fs-2xl); margin: 0; }
+  .brand p { margin: 4px 0 0; color: var(--muted); font-size: var(--fs-md); }
+  .screen { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); padding: 20px; box-shadow: var(--shadow-1); }
+  .screen h2 { font-size: var(--fs-lg); margin: 0 0 4px; }
+  .screen .hint { font-size: var(--fs-sm); color: var(--muted); margin: 0 0 14px; }
+  .alt { text-align: center; font-size: var(--fs-sm); color: var(--muted); margin-top: 14px; }
+  .alt a, .link { color: var(--acc-ink); font-weight: 800; cursor: pointer; text-decoration: none; background: none; border: 0; font-size: inherit; padding: 0; }
+  .row2 { display: flex; gap: 8px; } .row2 .cc { width: 86px; flex: none; }
+  .err { background: var(--red-bg); color: var(--red-ink); border-radius: var(--r-md); padding: 9px 11px; font-size: var(--fs-sm); margin-bottom: 10px; }
+  .otp { display: flex; gap: 10px; justify-content: center; margin: 16px 0; }
+  .otp input { width: 54px; height: 60px; text-align: center; font: 800 24px var(--font); border: 2px solid var(--line-2); border-radius: 14px; }
+  .otp input:focus { outline: none; border-color: var(--acc); box-shadow: var(--focus); }
+  .sms { background: #0f172a; color: #e2e8f0; border-radius: 14px; padding: 10px 12px; font-size: 12.5px; margin-bottom: 12px; text-align: left; }
+  .sms b { color: #fde68a; letter-spacing: 2px; }
+  .co { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--line-2); border-radius: var(--r-lg); margin-bottom: 8px; cursor: pointer; background: var(--surface); width: 100%; text-align: left; font: inherit; }
+  .co:hover { border-color: var(--acc); }
+  .co .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .center { text-align: center; }
+  .big { font-size: 40px; margin-bottom: 6px; }
+  /* 3.27 critique version: three big role buttons */
+  .rolebtn { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 16px; margin-bottom: 10px; border: 1.5px solid var(--line-2); border-radius: var(--r-lg); background: var(--surface); cursor: pointer; font: inherit; color: inherit; }
+  .rolebtn:hover, .rolebtn:focus-visible { border-color: var(--acc); box-shadow: var(--focus); outline: none; }
+  .rolebtn .ic { width: 52px; height: 52px; flex: none; border-radius: 14px; background: var(--acc-soft, #ccfbf1); display: flex; align-items: center; justify-content: center; font-size: 26px; }
+  .rolebtn .t { font-size: var(--fs-lg); font-weight: 800; } .rolebtn .s { font-size: var(--fs-sm); color: var(--muted); margin-top: 2px; }
+</style>
+</head>
+<body>
+<div class="proto-banner">Prototype · fictional sample data · not real security</div>
+<div class="wrap">
+  <div class="brand"><div class="logo">FSM</div><h1>FSM Service Portal</h1><p>Thrust Enterprise · BTK Professional</p></div>
+  <div id="view"></div>
+</div>
+<script src="js/store.js?v=261206-1602"></script>
+<script src="js/rules.js?v=261206-1602"></script>
+<script src="js/notify.js?v=261206-1602"></script>
+<script src="js/auth.js?v=261206-1602"></script>
+<script src="js/ui.js?v=261206-1602"></script>
+<script>
+var A = FSM.auth, U = FSM.ui, esc = U.esc, V = document.getElementById('view');
+var SCREENS = {};
+function val(id) { return document.getElementById(id).value; }
+
+/** 3.27 (J T 261206): critique version — pick one of three demo logins, no typing. */
+SCREENS.pick = function (msg) {
+  var acc = A.critiqueAccounts(), pw = FSM.store.demoPassword();
+  V.innerHTML = '<div class="screen"><h2>Try the prototype</h2><p class="hint">Pick who you want to be. Each opens its own app; come back here to switch. Sample data only — nothing you do reaches real customers.</p>' +
+    (msg ? '<div class="err" role="alert">' + esc(msg) + '</div>' : '') +
+    acc.map(function (x, i) { return '<button class="rolebtn" data-i="' + i + '"><span class="ic">' + x.icon + '</span><span><span class="t">I’m the ' + esc(x.title) + '</span><div class="s">' + esc(x.name) + ' · ' + esc(x.sub) + '</div></span></button>'; }).join('') +
+    '<div class="alt">Each person you pick stays signed in on this tab only.</div></div>';
+  V.querySelectorAll('[data-i]').forEach(function (b) { b.onclick = function () { var x = acc[+b.dataset.i]; A.signOut(); A.signIn(x.email, pw).then(go).catch(function (er) { SCREENS.pick(er.message); }); }; });
+};
+SCREENS.signin = function (msg, email) {
+  if (FSM.store.critique() && !email) return SCREENS.pick(msg);
+  V.innerHTML = '<form class="screen" id="f" novalidate><h2>Sign in</h2><p class="hint">Customers, dispatchers, managers and technicians all sign in here.</p>' +
+    (msg ? '<div class="err" role="alert">' + esc(msg) + '</div>' : '') +
+    '<label class="lbl" for="em">Email</label><input class="inp" id="em" type="email" autocomplete="username" value="' + esc(email || '') + '">' +
+    '<label class="lbl" for="pw">Password</label><input class="inp" id="pw" type="password" autocomplete="current-password">' +
+    '<button class="btn block" type="submit">Sign in</button>' +
+    '<div class="alt">New customer? <a href="#register">Create an account</a></div></form>';
+  document.getElementById('f').onsubmit = function (e) {
+    e.preventDefault();
+    var em = val('em');
+    A.signIn(em, val('pw')).then(go).catch(function (er) { SCREENS.signin(er.message, em); });
+  };
+  (email ? document.getElementById('pw') : document.getElementById('em')).focus();
+};
+/** Demo accounts list (demo bar) fills the form in one click (J T 261004). */
+window.fillSignIn = function (email, password) {
+  A.signOut(); if (location.hash) history.replaceState(null, '', 'index.html');
+  SCREENS.signin(null, email); document.getElementById('pw').value = password || '';
+  document.querySelector('#f .btn').focus();
+};
+function go(s) {
+  if (s.kind === 'staff' && !s.company) { location.hash = 'company'; return; }
+  location.href = A.home(s);
+}
+SCREENS.company = function () {
+  var s = A.current(); if (!s || s.kind !== 'staff') return SCREENS.signin();
+  var names = { THR: ['Thrust Enterprise Pte Ltd', '#0b7f7e', 'Kitchen & laundry equipment · Electrolux Professional'], BTK: ['BTK Professional Pte Ltd', '#1d4ed8', 'LG · Panasonic'] };
+  V.innerHTML = '<div class="screen"><h2>Choose a company</h2><p class="hint">Hi ' + esc(s.name) + ' — you have access to both. Each company’s data is kept separate; you can switch later with the company chip.</p>' +
+    s.companies.map(function (c) { return '<button class="co" data-co="' + c + '"><span class="dot" style="background:' + names[c][1] + '"></span><span><b>' + names[c][0] + '</b><br><span style="font-size:12px;color:var(--muted)">' + names[c][2] + '</span></span></button>'; }).join('') +
+    '<div class="alt"><button class="link" id="out">Sign out</button></div></div>';
+  V.querySelectorAll('[data-co]').forEach(function (b) { b.onclick = function () { A.chooseCompany(b.dataset.co); location.href = A.home(); }; });
+  document.getElementById('out').onclick = function () { A.signOut(); location.hash = ''; };
+};
+SCREENS.register = function (msg, d) {
+  d = d || {};
+  V.innerHTML = '<form class="screen" id="f" novalidate><h2>Create a customer account</h2><p class="hint">After you verify your mobile number, your service provider links the account to your company before you can see equipment or report faults.</p>' +
+    (msg ? '<div class="err" role="alert">' + esc(msg) + '</div>' : '') +
+    '<label class="lbl" for="co">Company name</label><input class="inp" id="co" placeholder="e.g. Meridian Point Management Pte Ltd" value="' + esc(d.company || '') + '">' +
+    '<label class="lbl" for="nm">Full name</label><input class="inp" id="nm" placeholder="e.g. David Lim" value="' + esc(d.name || '') + '">' +
+    '<label class="lbl" for="em">Work email</label><input class="inp" id="em" type="email" value="' + esc(d.email || '') + '">' +
+    '<label class="lbl" for="ph">Mobile number</label><div class="row2"><input class="inp cc" value="🇸🇬 +65" disabled aria-label="Country code"><input class="inp" id="ph" inputmode="numeric" placeholder="9123 4567" value="' + esc(d.phone || '') + '"></div>' +
+    '<label class="lbl" for="pw">Password (at least 8 characters)</label><input class="inp" id="pw" type="password" autocomplete="new-password">' +
+    '<button class="btn block" type="submit">Create account</button><div class="alt">Already have an account? <a href="#">Sign in</a></div></form>';
+  document.getElementById('f').onsubmit = function (e) {
+    e.preventDefault();
+    var v = { company: val('co'), name: val('nm'), email: val('em'), phone: val('ph'), password: val('pw') };
+    try { var r = A.startRegistration(v); SCREENS.otp(r); }
+    catch (er) { SCREENS.register(er.message, v); }
+  };
+  document.getElementById('co').focus();
+};
+SCREENS.otp = function (r, msg) {
+  V.innerHTML = '<div class="screen center"><div class="big">📲</div><h2>Verify your number</h2><p class="hint">Enter the 4-digit code sent to ' + esc(r.phone) + '</p>' +
+    '<div class="sms" role="status">💬 <b style="letter-spacing:0;color:#fff">Demo SMS</b> (simulated — no real message is sent)<br>FSM: your verification code is <b id="smsCode">' + r.code + '</b>. It expires in 10 minutes.</div>' +
+    (msg ? '<div class="err" role="alert">' + esc(msg) + '</div>' : '') +
+    '<div class="otp">' + [0, 1, 2, 3].map(function (i) { return '<input inputmode="numeric" maxlength="1" aria-label="Digit ' + (i + 1) + '">'; }).join('') + '</div>' +
+    '<button class="btn block" id="vf">Verify &amp; continue</button><div class="alt">Didn’t receive it? <button class="link" id="rs">Resend code</button></div></div>';
+  var boxes = V.querySelectorAll('.otp input');
+  boxes.forEach(function (b, i) {
+    b.oninput = function () { b.value = b.value.replace(/\D/g, ''); if (b.value && boxes[i + 1]) boxes[i + 1].focus(); };
+    b.onkeydown = function (e) { if (e.key === 'Backspace' && !b.value && boxes[i - 1]) boxes[i - 1].focus(); if (e.key === 'Enter') document.getElementById('vf').click(); };
+  });
+  boxes[0].focus();
+  document.getElementById('vf').onclick = function () {
+    var code = [].map.call(boxes, function (b) { return b.value; }).join('');
+    A.verifyCode(code).then(function () { SCREENS.pending(); })
+      .catch(function (er) { if (/start again/.test(er.message)) SCREENS.register(er.message); else SCREENS.otp(r, er.message); });
+  };
+  document.getElementById('rs').onclick = function () { SCREENS.otp(A.resendCode(), 'A new code was sent.'); };
+};
+SCREENS.pending = function () {
+  var s = A.current();
+  V.innerHTML = '<div class="screen center"><div class="big">✅</div><h2>Account created</h2><p class="hint">Thanks' + (s ? ', ' + esc(s.name.split(' ')[0]) : '') + '. Your service provider will verify your account and link it to your company’s sites. You’ll be notified when it’s ready.</p>' +
+    '<a class="btn block" href="customer.html">Continue</a></div>';
+};
+SCREENS.signedIn = function (s) {
+  var role = s.roleLabel || (s.role === 'manager' ? 'Manager / Owner' : s.role.charAt(0).toUpperCase() + s.role.slice(1));
+  V.innerHTML = '<div class="screen center"><h2>Signed in as ' + esc(s.name) + '</h2><p class="hint">' + esc(role) + (s.company ? ' · ' + s.company : '') + '</p>' +
+    '<a class="btn block" href="' + A.home(s) + '">Continue</a><div class="alt"><button class="link" id="out">' + (FSM.store.critique() ? 'Switch person' : 'Sign out') + '</button></div></div>';
+  document.getElementById('out').onclick = function () { A.signOut(); SCREENS.signin(); };
+};
+function route() {
+  var h = location.hash.replace('#', ''), s = A.current();
+  if (h.indexOf('as=') === 0) return window.fillSignIn(decodeURIComponent(h.slice(3)), FSM.store.demoPassword());
+  if (h === 'register') return SCREENS.register();
+  if (h === 'company' && s) return SCREENS.company();
+  if (h === 'wrong-role') return SCREENS.signin('That page is for a different role — sign in with the right account.');
+  if (s) return s.kind === 'staff' && !s.company ? SCREENS.company() : SCREENS.signedIn(s);
+  SCREENS.signin();
+}
+FSM.ui.boot().then(function () { if (FSM.store.critique()) document.querySelector('.brand p').textContent = 'Thrust Enterprise Pte Ltd'; route(); });   // 3.27: Thrust only
+window.addEventListener('hashchange', route);
+</script>
+</body>
+</html>
