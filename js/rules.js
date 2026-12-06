@@ -890,13 +890,13 @@ window.FSM = window.FSM || {};
   /** 3.25 review (J T 261206): the office sets each technician's short name — the day's team is shown as "Team <leader's short name>".
       1–15 characters, unique among the company's technicians. Dispatcher / Manager/Owner only. */
   R.setShortName = function (co, userId, staffId, name) {
-    mustOffice(userId, co, 'change a technician\'s short name');
+    mustOffice(userId, co, 'change a technician\'s alias');
     var s = S.list('staff', { raw: true, where: function (x) { return x.id === staffId && x.role === 'technician' && x.companies.indexOf(co) > -1; } })[0];
     if (!s) throw err('IsolationError', 'Technician ' + staffId + ' is not in ' + co + '.');
     var v = (name || '').replace(/\s+/g, ' ').trim();
-    if (!v || v.length > 15) throw rule('BR-3.8', 'A short name needs 1–15 characters');
+    if (!v || v.length > 15) throw rule('BR-3.8', 'An alias needs 1–15 characters');
     var clash = S.list('staff', { raw: true, where: function (x) { return x.id !== staffId && x.role === 'technician' && x.companies.indexOf(co) > -1 && ((x.shortName || '').trim().toLowerCase() === v.toLowerCase()); } })[0];
-    if (clash) throw rule('BR-3.8', '“' + v + '” is already ' + clash.name + '’s short name');
+    if (clash) throw rule('BR-3.8', '“' + v + '” is already ' + clash.name + '’s alias');
     return S.save('staff', Object.assign({}, s, { shortName: v }), { by: userId });
   };
   R.setCrews = function (co, userId, dayMs, crews) {

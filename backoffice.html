@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FSM Back Office</title>
-<link rel="stylesheet" href="css/tokens.css?v=261206-1906">
+<link rel="stylesheet" href="css/tokens.css?v=261206-1913">
 <style>
   /* Layout from the approved mock-up (step 1.4): top bar + sidebar + content (A+B hybrid) */
   html, body { height: 100%; }
@@ -221,12 +221,12 @@
   <nav class="side" id="side" aria-label="Back office"></nav>
   <main class="content" id="content"></main>
 </div>
-<script src="js/store.js?v=261206-1906"></script>
-<script src="js/rules.js?v=261206-1906"></script>
-<script src="js/report.js?v=261206-1906"></script>
-<script src="js/notify.js?v=261206-1906"></script>
-<script src="js/auth.js?v=261206-1906"></script>
-<script src="js/ui.js?v=261206-1906"></script>
+<script src="js/store.js?v=261206-1913"></script>
+<script src="js/rules.js?v=261206-1913"></script>
+<script src="js/report.js?v=261206-1913"></script>
+<script src="js/notify.js?v=261206-1913"></script>
+<script src="js/auth.js?v=261206-1913"></script>
+<script src="js/ui.js?v=261206-1913"></script>
 <script>
 /* =====================================================================
    Back office (tracker 2.17 shell, 2.18 Fault Inbox, 2.19 WO Detail, 2.20 WO Board, 2.21 Teams & Load, 2.22 Customers & Equipment, 2.23 Dashboard + Approvals, 2.24 Notifications; page built in 2.25, PM planner + records in 2.35)
@@ -817,21 +817,22 @@ PAGES.teams = function () {
 };
 /* 3.25 Daily crews — J T 261125: Thrust switches crews daily (pairs). The coordinator sets each team slot's technicians + leader per day;
    the team is shown by the leader's name that day ("Team Marcus"); contracts, jobs and timers stay with the slot. */
-/** 3.25 review (J T 261206): the office picks each technician's short name, used for "Team <short name>". */
+/** 3.25 review (J T 261206): the office picks each technician's alias (J T 261206: “alias”, was “short name”), used for "Team <alias>". */
 function shortNamesDialog() {
   var techs = S.list('staff', { raw: true, where: function (x) { return x.role === 'technician' && x.companies.indexOf(me.company) > -1; } }).sort(function (a, b) { return a.name.localeCompare(b.name); });
   var def = function (n) { var p = n.trim().split(/\s+/); return p.length > 1 ? p.slice(0, -1).join(' ') : p[0]; };
-  U.dialog({ title: '✎ Technicians’ short names', sub: 'The day’s team is shown as “Team ” + the leader’s short name. 1–15 characters, each one different.',
+  U.dialog({ title: '✎ Technicians’ aliases', sub: 'The day’s team is shown as “Team ” + the leader’s alias. 1–15 characters, each one different.',
     body: techs.map(function (x) { return '<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span style="flex:1;font-size:13px">' + esc(x.name) + '</span><input class="inp" style="width:150px;margin:0" maxlength="15" data-sn="' + x.id + '" value="' + esc((x.shortName || '').trim() || def(x.name)) + '"></div>'; }).join(''),
     confirm: 'Save names',
     onConfirm: function (el) {
       var changed = [].filter.call(el.querySelectorAll('[data-sn]'), function (i) { var x = techs.filter(function (y) { return y.id === i.dataset.sn; })[0]; return i.value.replace(/\s+/g, ' ').trim() !== ((x.shortName || '').trim() || def(x.name)); });
       var seen = {}; [].forEach.call(el.querySelectorAll('[data-sn]'), function (i) { var v = i.value.replace(/\s+/g, ' ').trim().toLowerCase(); if (seen[v]) throw new Error('“' + i.value.trim() + '” is used twice'); seen[v] = 1; });
       changed.forEach(function (i) { FSM.rules.setShortName(me.company, me.userId, i.dataset.sn, i.value); });
-      U.toast(changed.length ? changed.length + ' short name' + (changed.length > 1 ? 's' : '') + ' saved' : 'No changes'); render();
+      U.toast(changed.length ? changed.length + (changed.length > 1 ? ' aliases' : ' alias') + ' saved' : 'No changes'); render();
     } });
 }
 var crewDay = null;
+function leaderFirst(t) { return t.leaderId && t.memberIds.indexOf(t.leaderId) > -1 ? [t.leaderId].concat(t.memberIds.filter(function (x) { return x !== t.leaderId; })) : t.memberIds.slice(); }
 function crewPanel() {
   var day = crewDay || dayStart(FSM.clock.now()), today = dayStart(FSM.clock.now()), slots = S.list('teams', { company: me.company, day: day, where: function (t) { return t.active; } });
   var techs = S.list('staff', { raw: true, where: function (x) { return x.role === 'technician' && x.companies.indexOf(me.company) > -1; } }).sort(function (a, b) { return a.name < b.name ? -1 : 1; });
@@ -841,18 +842,30 @@ function crewPanel() {
   return '<div class="card crews" id="crewPanel" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h3 style="margin:0">👥 Daily crews</h3>' +
     '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn sm secondary" data-crew="prev"' + (day <= today ? ' disabled' : '') + '>‹</button><input class="inp" type="date" id="crewDate" value="' + dateInput(day) + '" min="' + dateInput(today) + '" max="' + dateInput(today + 31 * 86400000) + '" style="width:auto;min-height:34px;margin:0">' +
     '<button class="btn sm secondary" data-crew="next">›</button>' + (day !== today ? '<button class="btn sm secondary" data-crew="today">Today</button>' : '') + '</div></div>' +
-    '<p class="mini" style="margin:6px 0 10px">' + (day === today ? 'Today' : U.date(day)) + ' — each team: 2 technicians (1–3 allowed) and a leader. The leader acknowledges jobs and signs reports; the team shows by the leader’s short name (✎ Short names). Plan up to 31 days ahead. Contracts, jobs and timers stay with the team slot.</p>' +
+    '<p class="mini" style="margin:6px 0 10px">' + (day === today ? 'Today' : U.date(day)) + ' — each team: 2 technicians (1–3 allowed). <b>The first name in each team is the leader</b>: the leader acknowledges jobs and signs reports, and the team shows by the leader’s alias (✎ Aliases). Plan up to 31 days ahead. Contracts, jobs and timers stay with the team slot.</p>' +
     '<div class="crewgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px">' + slots.map(function (t) {
-      var m = t.memberIds.concat([null, null, null]).slice(0, 3);
+      var m = leaderFirst(t).concat([null, null, null]).slice(0, 3);   // J T 261206: first name = leader
       return '<div class="crew" data-cslot="' + t.id + '" style="border:1px solid var(--line);border-radius:12px;padding:10px"><div style="display:flex;justify-content:space-between"><b>' + esc(t.name) + '</b><span class="mini">slot ' + esc(t.slotName.replace(/^Team /, '')) + (t.crewSet ? '' : ' · usual crew') + '</span></div>' +
-        m.map(function (id, i) { return '<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="radio" name="lead-' + t.id + '" value="' + i + '" title="Leader"' + (id && id === t.leaderId ? ' checked' : '') + '><select class="inp" data-cm="' + i + '" style="margin:0;min-height:34px">' + opt(id) + '</select></div>'; }).join('') +
-        '<div class="mini" style="margin-top:4px">● = leader</div></div>';
+        m.map(function (id, i) { return '<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span class="mini" style="width:62px;flex:none;white-space:nowrap;' + (i ? '' : 'font-weight:800;color:var(--acc-ink)') + '">' + (i ? 'Member' : '★ Leader') + '</span><select class="inp" data-cm="' + i + '" aria-label="' + (i ? 'Member ' + (i + 1) : 'Leader') + '" style="margin:0;min-height:34px">' + opt(id) + '</select></div>'; }).join('') + '</div>';
     }).join('') + '</div>' +
     '<div class="mini" style="margin-top:8px">Off ' + (day === today ? 'today' : 'this day') + ': ' + (off.length ? esc(off.join(', ')) : 'nobody') + '</div>' +
-    (FSM.rules.CHANNELS && me.role ? '<div class="msg" id="crewMsg" style="color:var(--red-ink);font-size:13px;margin-top:6px"></div>' : '') +
-    '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn sm secondary" data-crew="names">✎ Short names</button><button class="btn sm secondary" data-crew="copy">Copy previous day</button><button class="btn sm" data-crew="save">Save crews</button></div></div>';
+    '<div class="msg" id="crewMsg" role="alert" style="color:var(--red-ink);font-size:13px;font-weight:700;margin-top:6px"></div>' +
+    '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn sm secondary" data-crew="names">✎ Aliases</button><button class="btn sm secondary" data-crew="copy">Copy previous day</button><button class="btn sm" data-crew="save">Save crews</button></div></div>';
 }
 document.addEventListener('change', function (e) { if (e.target && e.target.id === 'crewDate' && e.target.value) { crewDay = fromDateInput(e.target.value) - 9 * 3600000; render(); } });
+/** J T 261206: one person can't be in two places at once — a name picked twice (same team or another team) turns red and Save is blocked. Rules re-check on save (BR-3.8). */
+function crewDupCheck() {
+  var panel = document.getElementById('crewPanel'); if (!panel) return true;
+  var sels = [].slice.call(panel.querySelectorAll('[data-cm]')), count = {};
+  sels.forEach(function (x) { if (x.value) count[x.value] = (count[x.value] || 0) + 1; });
+  var dups = Object.keys(count).filter(function (id) { return count[id] > 1; });
+  sels.forEach(function (x) { var bad = dups.indexOf(x.value) > -1; x.style.borderColor = bad ? 'var(--fault)' : ''; x.style.background = bad ? 'var(--red-bg)' : ''; x.setAttribute('aria-invalid', bad); });
+  var m = document.getElementById('crewMsg'), save = panel.querySelector('[data-crew="save"]');
+  if (m) m.textContent = dups.length ? dups.map(function (id) { var st = S.get('staff', id); return (st ? st.name : id); }).join(', ') + (dups.length > 1 ? ' are' : ' is') + ' picked twice — a technician can be in only one place at a time. Change one before saving.' : '';
+  if (save) save.disabled = dups.length > 0;
+  return !dups.length;
+}
+document.addEventListener('change', function (e) { if (e.target && e.target.dataset && e.target.dataset.cm != null) crewDupCheck(); });
 document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-crew]'); if (!b) return;
   var day = crewDay || dayStart(FSM.clock.now()), today = dayStart(FSM.clock.now()), k = b.dataset.crew, panel = document.getElementById('crewPanel');
@@ -863,14 +876,15 @@ document.addEventListener('click', function (e) {
   if (k === 'copy') {
     S.list('teams', { company: me.company, day: day - 86400000, where: function (t) { return t.active; } }).forEach(function (t) {
       var box = panel.querySelector('[data-cslot="' + t.id + '"]'); if (!box) return;
-      [0, 1, 2].forEach(function (i) { box.querySelector('[data-cm="' + i + '"]').value = t.memberIds[i] || ''; var r = box.querySelector('input[value="' + i + '"]'); r.checked = t.memberIds[i] === t.leaderId; });
+      var lf = leaderFirst(t); [0, 1, 2].forEach(function (i) { box.querySelector('[data-cm="' + i + '"]').value = lf[i] || ''; });
     });
-    U.toast('Copied ' + U.date(day - 86400000) + ' — check and Save'); return;
+    crewDupCheck(); U.toast('Copied ' + U.date(day - 86400000) + ' — check and Save'); return;
   }
   if (k === 'save') {
+    if (!crewDupCheck()) return;
     var crews = [].map.call(panel.querySelectorAll('[data-cslot]'), function (box) {
-      var ids = [0, 1, 2].map(function (i) { return box.querySelector('[data-cm="' + i + '"]').value; }), r = box.querySelector('input[type=radio]:checked');
-      return { teamId: box.dataset.cslot, memberIds: ids.filter(Boolean), leaderId: r ? ids[+r.value] : null };
+      var ids = [0, 1, 2].map(function (i) { return box.querySelector('[data-cm="' + i + '"]').value; }).filter(Boolean);
+      return { teamId: box.dataset.cslot, memberIds: ids, leaderId: ids[0] || null };   // J T 261206: the first name is the leader
     });
     try { R.setCrews(me.company, me.userId, day + 9 * 3600000, crews); crewDay = day === today ? null : day; render(); U.toast('Crews saved for ' + (day === today ? 'today' : U.date(day))); }
     catch (er) { var m = document.getElementById('crewMsg'); if (m) m.textContent = er.message.replace(/\s*\(BR-[\d.]+\)\s*$/, ''); }
