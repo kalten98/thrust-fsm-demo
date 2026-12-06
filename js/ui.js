@@ -206,6 +206,52 @@ window.FSM = window.FSM || {};
     return booted;
   }
 
+  /* ---- 3.29 (J T 261206): version label + Phone / Tablet / Computer view (chosen on the sign-in page) ---- */
+  /** The version tag every page loads its scripts with (?v=…). */
+  function version() { var s = document.querySelector('script[src*="?v="]'), m = s && s.getAttribute('src').match(/\?v=([\w-]+)/); return m ? m[1] : 'dev'; }
+  /** Current view: { d: 'phone' | 'tablet' | 'computer', o: 'landscape' | 'portrait', framed }. Phone / Tablet = the app runs inside device.html's frame. */
+  function view() {
+    try { var t = window.parent; if (t !== window && /device\.html$/.test(t.location.pathname)) { var q = new URLSearchParams(t.location.search); return { d: q.get('d') === 'tablet' ? 'tablet' : 'phone', o: q.get('o') === 'portrait' ? 'portrait' : 'landscape', framed: true }; } } catch (e) {}
+    return { d: 'computer', o: 'landscape', framed: false };
+  }
+  /** The switch only shows where there is room to show a phone or tablet frame (a computer or big tablet), never on a phone. */
+  function canSwitch() { try { return (view().framed ? window.parent : window.top).innerWidth >= 1000; } catch (e) { return false; } }
+  function setView(d, o) { (view().framed ? window.parent : window).location.href = d === 'computer' ? 'index.html' : 'device.html?d=' + d + (d === 'tablet' ? '&o=' + (o || 'landscape') : ''); }
+  /** HTML for the "View as" switch + version line (sign-in page). Wire with bindView(el). */
+  function viewSwitch() {
+    var v = view(), b = function (d, label) { return '<button type="button" data-view="' + d + '" aria-pressed="' + (v.d === d) + '">' + label + '</button>'; };
+    var h = '';
+    if (canSwitch()) {
+      h += '<div class="viewas"><div class="viewas-l">View as</div><div class="seg" role="group" aria-label="View as">' + b('phone', '📱 Phone') + b('tablet', '📟 Tablet') + b('computer', '💻 Computer') + '</div>';
+      if (v.d === 'tablet') h += '<div class="seg viewas-o" role="group" aria-label="Tablet orientation">' + ['landscape', 'portrait'].map(function (o) { return '<button type="button" data-orient="' + o + '" aria-pressed="' + (v.o === o) + '">' + (o === 'landscape' ? '▭ Landscape' : '▯ Portrait') + '</button>'; }).join('') + '</div>';
+      h += '</div>';
+    }
+    return h + '<div class="ver">Version ' + esc(version()) + '</div>';
+  }
+  function bindView(el) {
+    el.querySelectorAll('[data-view]').forEach(function (x) { x.onclick = function () { if (x.getAttribute('aria-pressed') !== 'true') setView(x.dataset.view, view().o); }; });
+    el.querySelectorAll('[data-orient]').forEach(function (x) { x.onclick = function () { if (x.getAttribute('aria-pressed') !== 'true') setView('tablet', x.dataset.orient); }; });
+  }
+  /** Landscape tablet / computer (≥ 1024 px wide and wider than tall): customer + technician apps split into list | details. */
+  var WIDE = window.matchMedia ? window.matchMedia('(min-width: 1024px) and (orientation: landscape)') : { matches: false, addListener: function () {} };
+  /** Two-pane render for the phone apps. screens = SCREENS; parent = key → [listKey, listParam] or null; cur/param = current route.
+      Fills #scrL (list) and #scr (details) on wide screens; on phones only #scr. Returns true when split. */
+  function panes(screens, cur, param, parentOf, emptyText) {
+    var app = document.getElementById('app'), L = document.getElementById('scrL'), scr = document.getElementById('scr');
+    var p = WIDE.matches ? parentOf(cur, param) : null;
+    app.classList.toggle('wide', WIDE.matches); app.classList.toggle('split', !!p); scr.classList.toggle('solo', WIDE.matches && !p);
+    if (!p) { L.hidden = true; L.innerHTML = ''; return false; }
+    var keepL = L.scrollTop;
+    L.hidden = false;
+    if (p[0] === cur) { L.innerHTML = screens[cur](param); scr.innerHTML = '<div class="pick-empty"><div class="big">👈</div><b>' + esc(emptyText[cur] || 'Pick an item on the left') + '</b></div>'; }
+    else { L.innerHTML = screens[p[0]](p[1]); scr.innerHTML = screens[cur](param); }
+    L.scrollTop = keepL;
+    scr.querySelectorAll('.back[data-go="' + p[0] + '"]').forEach(function (x) { x.hidden = true; });   // its list is already on the left
+    if (param) setTimeout(function () { var v = param.replace(/"/g, ''); L.querySelectorAll('[data-wo="' + v + '"]:not(.fb), [data-eq="' + v + '"]:not(.fb)').forEach(function (x) { x.classList.add('sel'); }); }, 0);   // after the list draws itself
+    return true;
+  }
+
   FSM.ui = { boot: boot, esc: esc, time: time, dateTime: dateTime, date: date, rel: rel, span: span, badge: badge, timer: timer, tickTimers: tickTimers,
-    toast: toast, dialog: dialog, refreshDemoBar: refreshDemoBar, LABEL: LABEL };
+    toast: toast, dialog: dialog, refreshDemoBar: refreshDemoBar, LABEL: LABEL,
+    version: version, view: view, canSwitch: canSwitch, setView: setView, viewSwitch: viewSwitch, bindView: bindView, WIDE: WIDE, panes: panes };
 })();

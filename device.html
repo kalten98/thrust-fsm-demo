@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FSM Service Portal — device view</title>
+<!-- 3.29 (J T 261206): shows the whole prototype inside a phone or tablet frame on a computer.
+     Chosen with "View as" on the sign-in page; Computer goes back to the normal page.
+     device.html?d=phone | d=tablet&o=landscape | d=tablet&o=portrait -->
+<link rel="stylesheet" href="css/tokens.css?v=261206-1857">
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { background: radial-gradient(1200px 700px at 20% -10%, #134e4a 0%, #0f172a 60%); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; font-family: var(--font); }
+  .stage { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  .dev { background: #0b1220; border-radius: 44px; padding: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 0 0 2px #334155; transform-origin: center center; flex: none; }
+  .dev.tablet { border-radius: 30px; padding: 22px; }
+  .dev iframe { display: block; border: 0; border-radius: 30px; background: #fff; }
+  .dev.tablet iframe { border-radius: 12px; }
+  .cap { color: #cbd5e1; font-size: 12.5px; padding: 8px 0 12px; text-align: center; }
+  .cap b { color: #fff; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage"><div class="dev" id="dev"><iframe id="fr" title="FSM prototype" src="index.html"></iframe></div></div>
+<div class="cap" id="cap"></div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search), d = q.get('d') === 'tablet' ? 'tablet' : 'phone', o = q.get('o') === 'portrait' ? 'portrait' : 'landscape';
+  var size = d === 'phone' ? [390, 844] : o === 'landscape' ? [1180, 820] : [820, 1180];      // iPhone 14 · iPad Air (points)
+  var dev = document.getElementById('dev'), fr = document.getElementById('fr'), pad = d === 'phone' ? 14 : 22;
+  dev.className = 'dev ' + d; fr.style.width = size[0] + 'px'; fr.style.height = size[1] + 'px';
+  document.getElementById('cap').innerHTML = 'Viewing as <b>' + (d === 'phone' ? 'Phone' : 'Tablet · ' + o) + '</b> (' + size[0] + ' × ' + size[1] + ') — change it on the sign-in page under “View as”.';
+  function fit() {
+    var st = document.getElementById('stage'), w = size[0] + pad * 2, h = size[1] + pad * 2;
+    var k = Math.min(1, (st.clientWidth - 24) / w, (st.clientHeight - 16) / h);
+    dev.style.transform = 'scale(' + k + ')'; dev.style.margin = (-(1 - k) * h / 2) + 'px ' + (-(1 - k) * w / 2) + 'px';
+  }
+  window.addEventListener('resize', fit); fit();
+})();
+</script>
+</body>
+</html>

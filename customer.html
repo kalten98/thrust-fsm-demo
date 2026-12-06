@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#0B7F7E">
 <title>FSM Customer App</title>
-<link rel="stylesheet" href="css/tokens.css?v=261206-1808">
+<link rel="stylesheet" href="css/tokens.css?v=261206-1857">
 <style>
   /* Phone layout from Customer UI.html (full screen, capped at phone width) */
   html, body { height: 100%; }
@@ -152,15 +152,15 @@
 <body>
 <div class="app" id="app">
   <div class="proto-banner">Prototype · Customer app · fictional sample data</div>
-  <div class="scr" id="scr"></div>
+  <div class="panes"><div class="scr" id="scrL" hidden></div><div class="scr" id="scr"></div></div>   <!-- 3.29: list | details on a landscape tablet -->
   <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
 </div>
-<script src="js/store.js?v=261206-1808"></script>
-<script src="js/rules.js?v=261206-1808"></script>
-<script src="js/report.js?v=261206-1808"></script>
-<script src="js/notify.js?v=261206-1808"></script>
-<script src="js/auth.js?v=261206-1808"></script>
-<script src="js/ui.js?v=261206-1808"></script>
+<script src="js/store.js?v=261206-1857"></script>
+<script src="js/rules.js?v=261206-1857"></script>
+<script src="js/report.js?v=261206-1857"></script>
+<script src="js/notify.js?v=261206-1857"></script>
+<script src="js/auth.js?v=261206-1857"></script>
+<script src="js/ui.js?v=261206-1857"></script>
 <script>
 var S = FSM.store, R = FSM.rules, U = FSM.ui, N = FSM.notify, esc = U.esc, me = null;
 var CO = { THR: { name: 'Thrust Enterprise', brands: 'Kitchen & laundry equipment · Electrolux Professional', colour: '#0b7f7e', grad: 'linear-gradient(135deg,#0ea5a4,#0b7f7e)' },
@@ -640,7 +640,7 @@ SCREENS.profile = function () {
   h += '<div class="card" style="padding:4px 12px"><button class="jobrow" data-go="notifications"><span class="ri">🔔</span><span class="rb"><span class="rt">Notifications</span><br><span class="rs">' + (unread ? unread + ' unread' : 'All read') + ' · emails for key moments only</span></span><span class="chev">›</span></button></div>';
   h += '<div class="muted" style="text-align:center;margin:6px 0 12px">To change your details or password, please contact your service provider.</div>';
   h += '<button class="btn secondary block" id="out">Sign out</button>';
-  return h;
+  return h + '<div class="ver">Version ' + esc(U.version()) + '</div>';   // 3.29
 };
 var SOON = {};
 function soon(key) {
@@ -650,17 +650,27 @@ function soon(key) {
     (key === 'profile' ? '<button class="btn secondary" id="out">Sign out</button>' : '') + '</div>';
 }
 
+/* ---------- 3.29: which list sits on the left of a details screen (landscape tablet / computer) ---------- */
+var EMPTY = { equipment: 'Pick a unit on the left to see its details', contracts: 'Pick a contract on the left', jobs: 'Pick a job on the left to follow it', reports: 'Pick a report on the left to open it' };
+function parentOf(k, p) {
+  if (S.get('customerUsers', me.userId).status !== 'verified') return null;
+  if (EMPTY[k]) return [k, p];
+  if (k === 'unit') { var e = S.listForCustomer('equipment', me.userId).filter(function (x) { return x.id === p; })[0]; return e ? ['equipment', e.servicingCompanyId] : null; }
+  if (k === 'contract') { var c = S.listForCustomer('contracts', me.userId).filter(function (x) { return x.id === p; })[0]; return c ? ['contracts', c.companyId] : null; }
+  if (k === 'job' || k === 'reportview') { var w = myJob(p); return w ? [k === 'job' ? 'jobs' : 'reports', w.companyId] : null; }
+  return null;
+}
+
 /* ---------- routing + live refresh ---------- */
 var current = 'home';
 function render() {
   var parts = location.hash.replace('#', '').split('/'), key = parts[0] || 'home', param = decodeURIComponent(parts.slice(1).join('/'));
   current = SCREENS[key] || SOON[key] ? key : 'home';
   var scr = document.getElementById('scr'), keep = scr.scrollTop;
-  scr.innerHTML = SCREENS[current] ? SCREENS[current](param) : soon(current);
-  if (current === 'equipment') drawEqList();
+  if (!U.panes(SCREENS, current, param, parentOf, EMPTY)) scr.innerHTML = SCREENS[current] ? SCREENS[current](param) : soon(current);   // 3.29: list | details on a landscape tablet
+  drawEqList(); drawReports();                                                    // each draws only if its list is on screen (either pane)
   if (current === 'report') drawThumbs();
   if (current === 'job' || current === 'reportview') drawJobPhotos();
-  if (current === 'reports') drawReports();
   if (current === 'home') scr.scrollTop = keep;
   var tabs = [['home', '🏠', 'Home'], ['equipment', '📦', 'Equipment'], ['reports', '🧾', 'Reports'], ['profile', '👤', 'More']];
   document.getElementById('tabbar').innerHTML = tabs.map(function (t) { return '<button data-go="' + t[0] + '"' + (current === t[0] ? ' aria-current="page"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + '</button>'; }).join('');
@@ -698,6 +708,7 @@ window.addEventListener('hashchange', function () { render(); document.getElemen
 FSM.ui.boot().then(function () {
   me = FSM.auth.require(['customer']); if (!me) return;
   render();
+  U.WIDE.addListener(render);                                                     // 3.29: turning the tablet re-lays the screen
   S.onChange(function () { if (['home', 'equipment', 'unit', 'contracts', 'contract', 'job', 'jobs', 'reports', 'reportview', 'notifications', 'profile'].indexOf(current) > -1 && !(document.activeElement && (document.activeElement.id === 'eqQ' || document.activeElement.id === 'rpQ'))) render(); });                                         // live: another tab changed something
   setInterval(function () { if (current === 'home') render(); }, 30000);                                // "reported 5 min ago" stays fresh
 });

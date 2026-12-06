@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#0F172A">
 <title>FSM Technician App</title>
-<link rel="stylesheet" href="css/tokens.css?v=261206-1808">
+<link rel="stylesheet" href="css/tokens.css?v=261206-1857">
 <style>
   /* Phone layout — same shell as the customer app; design from the approved mock-up (step 1.5) */
   html, body { height: 100%; }
@@ -85,15 +85,15 @@
 <body>
 <div class="proto-banner">Prototype · Technician App · fictional sample data</div>
 <div class="app" id="app">
-  <div class="scr" id="scr"></div>
+  <div class="panes"><div class="scr" id="scrL" hidden></div><div class="scr" id="scr"></div></div>   <!-- 3.29: list | details on a landscape tablet -->
   <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
 </div>
-<script src="js/store.js?v=261206-1808"></script>
-<script src="js/rules.js?v=261206-1808"></script>
-<script src="js/report.js?v=261206-1808"></script>
-<script src="js/notify.js?v=261206-1808"></script>
-<script src="js/auth.js?v=261206-1808"></script>
-<script src="js/ui.js?v=261206-1808"></script>
+<script src="js/store.js?v=261206-1857"></script>
+<script src="js/rules.js?v=261206-1857"></script>
+<script src="js/report.js?v=261206-1857"></script>
+<script src="js/notify.js?v=261206-1857"></script>
+<script src="js/auth.js?v=261206-1857"></script>
+<script src="js/ui.js?v=261206-1857"></script>
 <script>
 /* =====================================================================
    Technician app — 2.26 My Jobs (J T 261015): Today / Upcoming tabs, Acknowledge with
@@ -186,6 +186,8 @@ var NEXT = {                                                         // [status 
   AWAITING_PARTS: ['IN_PROGRESS', '🔧 Parts here — resume work', 'Resume work?', '']
 };
 function myJob(id) { var w = id && S.get('workOrders', id, { company: me.company }), a = w && curA(w); return w && a && a.teamId === team.id ? w : null; }   // BR-7.6
+var EMPTY = { today: 'Pick a job on the left to open it', upcoming: 'Pick a visit on the left to see it' };   // 3.29
+function parentOf(k, p) { if (EMPTY[k]) return [k, p]; if (k === 'job' || k === 'report') { var w = myJob(p); return w ? [backFor(w), ''] : null; } return null; }
 function backFor(w) { return w && isPM(w) && w.status === 'SCHEDULED' && w.scheduledFor >= dayStart(now()) + 86400000 ? 'upcoming' : 'today'; }
 function photoRow(list, size) { return list && list.length ? '<div class="thumbs">' + list.map(function (p) { return '<img alt="' + esc(p.name) + '" data-fid="' + esc(p.id) + '"' + (size ? ' style="width:' + size + 'px;height:' + size + 'px"' : '') + '>'; }).join('') + '</div>' : ''; }
 SCREENS.job = function (id) {
@@ -445,7 +447,7 @@ SCREENS.me = function () {
     return '<div class="job"' + (n.woId ? ' data-go="job" data-wo="' + esc(n.woId) + '"' : '') + ' style="padding:10px 12px"><div style="font-size:13px;' + (n.unread ? 'font-weight:800' : '') + '">' + esc(n.text) + '</div><div class="muted" style="margin-top:2px">' + U.rel(n.at) + '</div></div>';
   }).join('') || '<div class="empty">No notifications</div>');
   if (inbox.some(function (n) { return n.unread; })) h += '<button class="btn secondary block" data-act="readall" style="margin-top:6px">Mark all as read</button>';
-  return h + '<button class="btn secondary block" id="out" style="margin-top:16px">Sign out</button>';
+  return h + '<button class="btn secondary block" id="out" style="margin-top:16px">Sign out</button><div class="ver">Version ' + esc(U.version()) + '</div>';   // 3.29
 };
 
 function refreshTeam() { staff = S.get('staff', me.userId); team = staff && staff.teamId ? S.get('teams', staff.teamId, { company: me.company }) : null; }   // 3.25: today's crew (changes daily / live)
@@ -457,7 +459,7 @@ function render() {
   var parts = location.hash.replace('#', '').split('/'), key = parts[0] || 'today', param = decodeURIComponent(parts.slice(1).join('/'));
   current = SCREENS[key] ? key : 'today';
   var scr = document.getElementById('scr'), keep = scr.scrollTop, same = render.last === location.hash; render.last = location.hash;
-  scr.innerHTML = SCREENS[current](param);
+  if (!U.panes(SCREENS, current, param, parentOf, EMPTY)) scr.innerHTML = SCREENS[current](param);   // 3.29: list | details on a landscape tablet
   if (same) scr.scrollTop = keep;
   var g = groups(), tabs = [['today', '🗓', 'Today', g.ack.length], ['upcoming', '📅', 'Upcoming', 0], ['me', '👤', 'Me', N.unreadCount(me)]];
   document.getElementById('tabbar').innerHTML = tabs.map(function (t) { return '<button data-go="' + t[0] + '"' + (current === t[0] || ((current === 'job' || current === 'report') && t[0] === backFor(myJob(param))) ? ' aria-current="page"' : '') + '><span class="ic">' + t[1] + '</span>' + t[2] + (t[3] ? '<span class="n">' + t[3] + '</span>' : '') + '</button>'; }).join('');
@@ -488,6 +490,7 @@ FSM.ui.boot().then(function () {
   me = A.require(['technician']); if (!me) return;                               // step 2.6: wrong role or signed out → back to sign-in
   refreshTeam();
   render();
+  U.WIDE.addListener(render);                                                    // 3.29: turning the tablet re-lays the screen
   S.onChange(function () { if (current !== 'report') render(); });               // never wipe a half-filled report                                         // live: new assignments, reassignments, timers
 });
 </script>

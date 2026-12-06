@@ -198,3 +198,30 @@ textarea.inp { min-height: 80px; resize: vertical; }
 .table th { text-align: left; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .6px; color: var(--muted); font-weight: var(--fw-heavy); padding: 8px 10px; border-bottom: 1px solid var(--line-2); }
 .table td { padding: 10px; border-bottom: 1px solid var(--line); }
 .table tr:hover td { background: var(--surface-2); }
+
+/* ---- 3.29 (J T 261206): Phone / Tablet / Computer switch + version line (sign-in page) ---- */
+.viewas { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.viewas-l { font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+.viewas-o { margin-top: 6px; }
+.ver { text-align: center; font-size: 11px; color: var(--faint, #94a3b8); margin-top: 12px; }
+
+/* ---- 3.29: customer + technician apps on a landscape tablet / computer (≥ 1024 px, wider than tall) ----
+   The tab bar becomes a rail on the left; list screens sit in a left pane, the chosen item on the right.
+   Screens with no list (home, forms, profile) are centred. Portrait tablets keep the single column (J T). */
+.panes { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.panes > .scr { flex: 1; min-height: 0; }
+.app.wide { max-width: none; display: grid; grid-template-columns: 92px 1fr; grid-template-rows: auto 1fr; }
+.app.wide > .proto-banner { grid-column: 1 / -1; }
+.app.wide > .panes { grid-column: 2; grid-row: 2; flex-direction: row; }
+.app.wide > .tabbar { grid-column: 1; grid-row: 2; height: auto; flex-direction: column; justify-content: flex-start; border-top: 0; border-right: 1px solid var(--line); padding: 10px 0 0; }
+.app.wide > .tabbar button { flex: none; height: 72px; position: relative; }
+.app.wide #scrL { flex: none; width: 400px; border-right: 1px solid var(--line); background: var(--surface-2, #f8fafc); }
+.app.wide #scr.solo { padding-left: max(24px, calc((100% - 760px) / 2)); padding-right: max(24px, calc((100% - 760px) / 2)); }
+.app.split #scr { padding-left: 24px; padding-right: 24px; }
+.app.wide .sel { outline: 2px solid var(--acc); outline-offset: -2px; border-radius: var(--r-lg); background: var(--teal-bg, #f0fdfa); }
+.pick-empty { text-align: center; color: var(--muted); padding: 90px 20px; }
+.pick-empty .big { font-size: 40px; margin-bottom: 8px; }
+@media (min-width: 768px) {                                      /* portrait tablet: one wider column (J T 261206) */
+  body > .app { max-width: 760px; }
+  body > .app > .panes > .scr { padding-left: 22px; padding-right: 22px; }
+}
